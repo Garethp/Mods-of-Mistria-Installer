@@ -26,7 +26,10 @@ public class GmlLayerTest
         Assert.That(plan.Seamed["assets/gml/objects/Other.gml"].Text, Does.Contain("__momi_test_other_fix"));
 
         Assert.That(plan.Added, Contains.Key("assets/gml/scripts/mmapi/mmapi.gml"));
+        Assert.That(plan.Added, Contains.Key("assets/gml/scripts/mmapi/mmapi_console.gml"));
         Assert.That(plan.Added, Contains.Key("assets/gml/scripts/mmapi/mmapi_debug.gml"));
+        Assert.That(plan.Added, Contains.Key("assets/gml/scripts/mmapi/mmapi_bar.gml"));
+        Assert.That(plan.Added, Contains.Key("assets/gml/scripts/mmapi/mmapi_window.gml"));
         Assert.That(plan.Added, Contains.Key("assets/gml/scripts/testmod/core/State.gml"));
 
         var hookCatalog = Encoding.UTF8.GetString(plan.Added[SeamStager.HookCatalogRel]);
@@ -347,15 +350,18 @@ public class GmlLayerTest
     {
         var plan = Stage();
 
-        // 10 = the 9 framework files + the extension vacancy query
+        // 13 = the 12 framework files + the extension vacancy query
         // (mmapi_ext_vacant.gml)
         var sources = PayloadResolver.MmapiSources();
-        Assert.That(sources, Has.Count.EqualTo(10));
+        Assert.That(sources, Has.Count.EqualTo(13));
 
         var delivered = plan.Added
             .Where(e => e.Key.StartsWith(SeamStager.MmapiTreePrefix, StringComparison.Ordinal))
             .Where(e => e.Key != SeamStager.HookCatalogRel)
             .Where(e => e.Key != SeamStager.InstallStampRel)
+            .Where(e => e.Key != SeamStager.InstanceNamesRel)
+            .Where(e => e.Key != SeamStager.ModFoldersRel)
+            .Where(e => e.Key != SeamStager.ObjectParentsRel)
             .ToDictionary(e => e.Key, e => e.Value);
         Assert.That(delivered.Keys,
             Is.EquivalentTo(sources.Select(s => SeamStager.MmapiTreePrefix + s.Name)));
@@ -364,6 +370,89 @@ public class GmlLayerTest
                 $"{name}: delivered bytes differ from the embedded payload");
 
         Assert.That(plan.Added, Contains.Key(SeamStager.HookCatalogRel));
+    }
+
+    [Test]
+    public void ShouldKeepTheMmapiTreeAscii()
+    {
+        // The engine finds a stack frame's line by reading a character offset
+        // as a byte offset, so every character outside ASCII above a frame
+        // makes the reported line too low. The framework's files and the ones
+        // generated beside them hold ASCII alone, so their lines are exact in
+        // a call stack, an error's backtrace, and a crash log.
+        var plan = Stage();
+
+        var offenders = plan.Added
+            .Where(e => e.Key.StartsWith(SeamStager.MmapiTreePrefix, StringComparison.Ordinal))
+            .Where(e => e.Value.Any(b => b > 127))
+            .Select(e => e.Key)
+            .ToList();
+
+        Assert.That(offenders, Is.Empty);
+    }
+
+    [Test]
+    public void ShouldLeaveTheNamesAnInstanceVariableCouldHaveBesideTheHookCatalog()
+    {
+        var plan = Stage();
+
+        var names = Encoding.UTF8.GetString(plan.Added[SeamStager.InstanceNamesRel]);
+        Assert.That(names, Does.StartWith("//"));
+        Assert.That(names, Does.Contain("global.__mmapi_instance_names = ["));
+        Assert.That(SeamStager.InstanceNamesRel, Does.StartWith(SeamStager.MmapiTreePrefix));
+    }
+
+    [Test]
+    public void ShouldLeaveTheObjectsOtherObjectsSitUnderBesideTheHookCatalog()
+    {
+        var plan = Stage();
+
+        var parents = Encoding.UTF8.GetString(plan.Added[SeamStager.ObjectParentsRel]);
+        Assert.That(parents, Does.StartWith("//"));
+        Assert.That(parents, Does.Contain("global.__mmapi_object_parents = ["));
+        Assert.That(SeamStager.ObjectParentsRel, Does.StartWith(SeamStager.MmapiTreePrefix));
+    }
+
+    [Test]
+    public void ShouldListTheFoldersThatHoldAModsCodeBesideTheHookCatalog()
+    {
+        var plan = Stage();
+
+        var folders = Encoding.UTF8.GetString(plan.Added[SeamStager.ModFoldersRel]);
+        Assert.That(folders, Does.StartWith("//"));
+        Assert.That(folders, Does.Contain("global.__mmapi_mod_folders = ["));
+        Assert.That(folders, Does.Contain("    \"testmod\",\n"));
+        Assert.That(SeamStager.ModFoldersRel, Does.StartWith(SeamStager.MmapiTreePrefix));
+    }
+
+    [Test]
+    public void ShouldExcludeASecondModThatSharesAScriptFolder()
+    {
+        // Two ids that differ only by a dot and a dash fold to one folder
+        // name. The first keeps the folder, the second is excluded, and the
+        // list of mod folders names the folder once.
+        var first = SyntheticLayer.Mod("tester.my-mod");
+        var second = SyntheticLayer.Mod("tester.my.mod");
+
+        var plan = Stage(null, null, first, second);
+
+        Assert.That(plan.Excluded.Select(e => e.Mod.Id), Is.EqualTo(new[] { "tester.my.mod" }));
+        Assert.That(plan.Excluded[0].Reasons[0], Does.Contain("shares the install namespace"));
+        var folders = Encoding.UTF8.GetString(plan.Added[SeamStager.ModFoldersRel]);
+        Assert.That(folders, Does.Contain("global.__mmapi_mod_folders = [\n    \"tester_my_mod\",\n];\n"));
+    }
+
+    [Test]
+    public void ShouldLeaveASkippedModsFolderOutOfTheList()
+    {
+        // The gate drops the mod after the list was first written, so the list
+        // is written again once the mod set has settled.
+        var plan = Stage(gate: SharedPassesModsFail());
+
+        Assert.That(plan.Excluded, Has.Count.EqualTo(1));
+        var folders = Encoding.UTF8.GetString(plan.Added[SeamStager.ModFoldersRel]);
+        Assert.That(folders, Does.Contain("global.__mmapi_mod_folders = ["));
+        Assert.That(folders, Does.Not.Contain("testmod"));
     }
 
     [Test]

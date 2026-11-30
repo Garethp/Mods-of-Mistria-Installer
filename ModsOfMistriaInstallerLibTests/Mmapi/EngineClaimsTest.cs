@@ -2,24 +2,12 @@ using ModsOfMistriaInstallerLibTests.TestUtils;
 
 namespace ModsOfMistriaInstallerLibTests.Mmapi;
 
-// The engine-behaviour claims the mmapi framework is built on, checked rather
-// than remembered. The carried mmapi.gml documents two VM quirks that shaped
-// its architecture:
+// The engine behaviors the mmapi framework is built on, each run as a probe on
+// the VM at the rev the checker pins. They are the floor and not the authority,
+// since the shipped game runs its own engine build.
 //
-//   Quirk 1  a try/catch inside a function called with arguments cannot catch
-//            exceptions from its callees. This was the entire justification for
-//            the __mmapi_guarded_call trampoline.
-//   Quirk 2  a value returned through a call frame can compare equal to both
-//            undefined and false. mmapi_check_guards tests `== undefined`
-//            before `== false` on the strength of it.
-//
-// Both were observed once, in prose, and trusted forever; neither had a test,
-// so nobody would notice if an engine update fixed them. These probes run the
-// claims against the VM at the rev the checker pins. They are the floor, not
-// the authority: the shipped game runs its own engine build.
-//
-// A failure here is a real finding about the pinned VM, not a broken test: the
-// quirk came back, and the workaround it justified is load-bearing again.
+// A failure here is a finding about the pinned VM, not a broken test. Each test
+// says what the framework would lose.
 [TestFixture]
 public class EngineClaimsTest
 {
@@ -32,22 +20,22 @@ public class EngineClaimsTest
     }
 
     [Test]
-    public void ShouldNotReproduceTheGuardedCallQuirk()
+    public void ShouldCatchInAFunctionCalledWithArguments()
     {
-        // Quirk 1 does not reproduce: a try/catch in a function called with
-        // arguments catches its callees' exceptions, in all 10 shapes including
-        // mmapi_emit's own structure without the trampoline. If this fails, the
-        // quirk is back and __mmapi_guarded_call is load-bearing again.
-        AssertProbePasses("quirk1_guarded_call.gml");
+        // A try/catch inside a function that was called with arguments catches
+        // what its callees throw, in all 10 shapes, the dispatcher's own
+        // structure among them. If this fails, a throwing handler escapes the
+        // dispatcher that called it.
+        AssertProbePasses("try_catch_in_called_function.gml");
     }
 
     [Test]
     public void ShouldNotCompareUndefinedEqualToFalse()
     {
-        // Quirk 2 does not reproduce: an undefined returned through a call
-        // frame compares equal to undefined and not to false, so
-        // mmapi_check_guards' ordering is defensive rather than load-bearing.
-        AssertProbePasses("quirk2_undefined_false.gml");
+        // An undefined returned through a call frame compares equal to
+        // undefined and not to false. If this fails, an absent option reads
+        // as one that was set to false.
+        AssertProbePasses("undefined_is_not_false.gml");
     }
 
     [Test]
@@ -55,9 +43,18 @@ public class EngineClaimsTest
     {
         // `v != undefined` and `typeof(v) != "undefined"` decide identically
         // for every value shape on every data path a dispatch result travels,
-        // so the override seams can use either form interchangeably. If this
-        // fails, the forms diverge on the pinned VM and the seams' comparisons
-        // are load-bearing in whichever form they currently use.
+        // so a seam can use either form. If this fails, the two forms diverge
+        // on the pinned VM, and each seam's choice of form matters.
         AssertProbePasses("undefined_typeof_equivalence.gml");
+    }
+
+    [Test]
+    public void ShouldKeepABooleanABooleanInALocal()
+    {
+        // A boolean bound to a local keeps the type bool, whether it came from
+        // a literal, a call, a struct field, an argument, or parsed JSON. If
+        // this fails, no guard vetoes and every boolean setting reads as its
+        // default.
+        AssertProbePasses("boolean_in_a_local.gml");
     }
 }

@@ -5,8 +5,8 @@ namespace ModsOfMistriaInstallerLibTests.Mmapi;
 // The harness itself, against synthetic probes with known verdicts.
 //
 // The suites above are only as good as the runner's willingness to report a
-// failure, and this suite is the reason theirs is credible: the original ran
-// green for weeks while executing nothing. Green must mean checked. These are
+// failure, and this suite is the reason theirs is credible. A runner that
+// executes nothing reports green too, so green must mean checked. These are
 // the negative controls that make the PASSes evidence rather than decor.
 [TestFixture]
 public class ProbeHarnessTest
@@ -46,8 +46,9 @@ public class ProbeHarnessTest
     [Test]
     public void ShouldCatchAProbeReportingFail()
     {
-        // A FAIL line fails the suite. This is the whole point: if a quirk
-        // comes back, a test goes red rather than a mod misbehaving.
+        // A FAIL line fails the suite. This is the whole point. If an engine
+        // behavior the framework rests on stops holding, a test goes red
+        // rather than a mod misbehaving.
         var probe = Synthetic(
             "show_debug_message(\"PASS one\");\n"
             + "show_debug_message(\"FAIL two -- the quirk reproduced\");\n");

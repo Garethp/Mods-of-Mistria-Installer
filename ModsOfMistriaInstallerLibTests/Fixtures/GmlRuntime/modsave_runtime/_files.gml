@@ -9,10 +9,11 @@
 // corruption is one line (test_fs_corrupt), so the case that matters is the easy
 // case to test.
 
-// mmapi_mod_data_dir builds every path from CONFIG_DIRECTORY, a game-only macro.
-// Off-engine it does not late-bind to undefined; it throws "no such field
-// CONFIG_DIRECTORY", because a macro is substituted at compile time rather than
-// resolved at runtime. So it has to be stubbed.
+// mmapi_mod_data_dir builds every path from CONFIG_DIRECTORY, a macro of the
+// game's own scripts, which do not exist off-engine. Without the macro the bare
+// name does not read as undefined. It throws "no such field CONFIG_DIRECTORY",
+// as any bare name the probe VM cannot resolve does. So it is defined here, as
+// the game defines it.
 #macro CONFIG_DIRECTORY global.__config_directory
 global.__config_directory = "C:/fake_config";
 
@@ -62,8 +63,9 @@ function try_read_json_file(path, default_value, log_error) {
 }
 
 function file_exists(path) {
-    // A corrupt file exists, which is what makes it dangerous: the combination
-    // "exists but does not parse" is what used to lose data silently.
+    // A corrupt file exists, which is what makes it dangerous. A file that
+    // exists and does not parse is the one that loses data in silence when
+    // nothing recovers it.
     if (global.__fs_corrupt[$ path] == true) { return true; }
     return global.__fs[$ path] != undefined;
 }

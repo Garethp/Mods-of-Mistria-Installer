@@ -14,7 +14,7 @@ public class GmlModLintTest
         { "mmapi_emit", "the mmapi framework (mmapi_hooks.gml)" },
         { "mmapi_on", "the mmapi framework (mmapi_hooks.gml)" },
         { "mmapi_hook_catalog", "the mmapi framework (mmapi_hook_catalog.gml)" },
-        { "__mmapi_guarded_call", "the mmapi framework (mmapi.gml)" },
+        { "__mmapi_register_as", "the mmapi framework (mmapi.gml)" },
         { "scr_engine_thing", "the engine (assets/gml/objects/Game.gml)" },
     };
 
@@ -95,7 +95,7 @@ public class GmlModLintTest
         var findings = LintCalls(Mod("a", "function a_boot() {\n"
                                           + "    mmapi_emit(\"x.y\", undefined);\n"
                                           + "    mmapi_on(\"x.y\", a_h);\n"
-                                          + "    __mmapi_guarded_call();\n}\n"));
+                                          + "    __mmapi_register_as(a_h, \"a\");\n}\n"));
 
         Assert.That(findings, Is.Empty);
     }

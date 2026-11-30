@@ -70,6 +70,7 @@ Leveled logging to the console and a per-mod log file at `mod_data/<mod>/logs/<m
 | `mmapi_log(level, mod_name, message)` | The general form. |
 | `mmapi_log_set_level` / `mmapi_log_get_level` / `mmapi_log_level_from_string` | Level control. The shared default comes from `log_level` in `mod_data/mmapi/mmapi.json`, not from each mod's config, and defaults to Info. Trace is file-only. |
 | `mmapi_warn_rate_limited(key, mod_name, message)` | Logs the first occurrence immediately, then one per 60. Keys share one framework-wide counter, so prefix yours with the mod name. |
+| `mmapi_error_rate_limited(key, mod_name, message)` | The same at the error level. The framework uses it when a mod's code throws inside a call the framework made, which covers a hook handler, a queued install function, a hotkey callback, a modsave function, and a console command. |
 | `mmapi_log_flush(mod_name)` | Forces that mod's file sink after IO is ready. Do not flush at top-level boot. Use it from a handler or tick. |
 | `mmapi_log_set_sinks(console_on, file_on)` | Selects the shared sinks. |
 
@@ -83,9 +84,9 @@ Per-save mod data, as a JSON sidecar driven by the game's own save and load. MMA
 mmapi_modsave_register("my_mod", my_mod_save_collect, my_mod_save_apply);
 ```
 
-`collect` takes no arguments and returns a plain struct to persist (numbers, strings, bools, arrays, and plain structs only, per [save_json_file](MOD_ANATOMY.md#save_json_file-crashes-on-non-plain-values)). `apply(data)` receives it after a save loads. A fresh save passes `undefined`. Version your schema with a field in the struct so an old sidecar can be migrated or discarded.
+`collect` takes no arguments and returns a plain struct to persist (numbers, strings, bools, arrays, and plain structs only, per [save_json_file](MOD_ANATOMY.md#save_json_file-throws-on-non-plain-values)). `apply(data)` receives it after a save loads. A fresh save passes `undefined`. Version your schema with a field in the struct so an old sidecar can be migrated or discarded.
 
-Returning `undefined` from `collect`, or throwing before it returns, skips that write and preserves the previous sidecar. Callback failures are contained and rate-limited so the remaining registrations still run. Before overwriting a valid sidecar, MMAPI preserves `<prefix>.json.bak`, and if the primary later exists but cannot parse, load tries that last-good copy. A merely missing primary is treated as fresh and does not revive the backup.
+Returning `undefined` from `collect`, or throwing before it returns, skips that write and preserves the previous sidecar. Callback failures are contained and logged as rate-limited errors, so the remaining registrations still run. Before overwriting a valid sidecar, MMAPI preserves `<prefix>.json.bak`, and if the primary later exists but cannot parse, load tries that last-good copy. A merely missing primary is treated as fresh and does not revive the backup.
 
 > [!WARNING]
 > Register once, inside your latch. Mod-save registrations are not de-duplicated.
@@ -95,7 +96,7 @@ Returning `undefined` from `collect`, or throwing before it returns, skips that 
 Keyboard and gamepad hotkeys use a shared registry, so mods do not fight over raw input polling. A config value that may name either device resolves through both maps:
 
 ```gml
-var _button = my_mod_config().activation_button;   // e.g. "HOME", "F7", "GAMEPAD_Y"
+var _button = my_mod_config().activation_button;   // e.g. "HOME", "F6", "GAMEPAD_Y"
 var _vk  = mmapi_hotkey_vk_from_name(_button);
 var _pad = mmapi_hotkey_pad_from_name(_button);
 if (_vk != undefined) {
@@ -119,6 +120,8 @@ The callback takes no arguments. A keyboard key the engine cannot poll is reject
 
 Two mods on the same binding both fire with a warning. Keyboard and gamepad are separate namespaces, so `F1` and `GAMEPAD_A` never conflict. Registrations are not de-duplicated, even when the mod, key, and callback are identical, so register once inside your latch.
 
+While a text field has the keyboard, a hotkey on a key that types stays quiet. That covers the game's own name entry as well as the console's line and the debug window's fields. The function keys, the navigation keys, SHIFT, and CONTROL go on working. A key registered by a code that has no name above, such as Enter, Escape, or an arrow key, stays quiet as well.
+
 ### Compound Bindings
 
 A binding may also be a chord of `"+"`-joined names from the vocabularies above, in any device mix. Examples include `"SHIFT+F5"`, `"GAMEPAD_LEFT_SHOULDER+GAMEPAD_A"`, and `"CONTROL+GAMEPAD_Y"`. The **last** name is the trigger and fires on its press edge. Every earlier name must be held at that moment. Resolve and register through the binding pair:
@@ -130,9 +133,9 @@ if (_binding != undefined) {
 }
 ```
 
-`mmapi_hotkey_binding_from_name` accepts everything the two single-name maps accept, and a plain `"F7"` resolves to a one-part binding, so it can validate any hotkey config value in one call. Any unrecognized or empty token makes the whole name invalid.
+`mmapi_hotkey_binding_from_name` accepts everything the two single-name maps accept, and a plain `"F6"` resolves to a one-part binding, so it can validate any hotkey config value in one call. Any unrecognized or empty token makes the whole name invalid.
 
-A matched chord **consumes its trigger for that frame**. Bare registrations on the same key or button stay quiet, so `SHIFT+F5` is not also `F5`. This is a guarantee, not an option. Registering a chord over an existing bare binding (or the reverse) logs a one-time overlap warning naming both mods.
+A matched chord **consumes its trigger for that frame**. Bare registrations on the same key or button stay quiet, so `SHIFT+F5` is not also `F5`. This is a guarantee, not an option. A single-part binding registered through `mmapi_hotkey_register_binding` is a bare registration for this rule, so it stays quiet too. When several hotkeys fire on one frame, chords fire first, then single-part bindings, then keys registered by code, then pad buttons registered by code. Within each group they fire in the order they were registered. Registering a chord over an existing bare binding (or the reverse) logs a one-time overlap warning naming both mods, unless one mod owns both bindings.
 
 Pad parts of a chord must all read from a single connected controller. Keyboard parts are read globally, which is what makes mixed-device chords work.
 
@@ -143,7 +146,7 @@ Held-pattern mods act while a binding is down rather than on a press. For them, 
 Register each binding against the same callback. The recommended config shape is a pair of fields, each holding one binding:
 
 ```gml
-// config: { "main_keybind": "F7", "alternate_keybind": "GAMEPAD_RIGHT_TRIGGER" }
+// config: { "main_keybind": "F6", "alternate_keybind": "GAMEPAD_RIGHT_TRIGGER" }
 var _cfg = my_mod_config();
 var _main = mmapi_hotkey_binding_from_name(_cfg.main_keybind);
 if (_main != undefined) {
@@ -157,6 +160,20 @@ if (_alt != undefined) {
 
 > [!TIP]
 > Validate the two fields independently. The main binding should fall back to the mod's default when it is invalid, and an absent alternate simply registers nothing.
+
+## Console
+
+The game's own debug console, opened with Delete or F2 on a `--debug-tools=true` launch, or on any launch once the `console` key is `host`. While the [debug agent](DEBUG.md) is enabled, MMAPI installs an `mmapi` command into it and bridges mod commands in. See [Console](CONSOLE.md) for the launch line, the keys, host mode, every `mmapi` subcommand, the argument descriptors, and a complete example.
+
+| Function | What it does |
+| -------- | ------------ |
+| `mmapi_console_register(name, fn, opts)` | Publish a function as a console command and as an entry in the agent's function catalog from one descriptor. `opts` is `{ mod_name, description, args }`, the same shape `mmapi_debug_register_fn` takes, and an argument descriptor may add `values` and `help`. A dotted name such as `warp_kit.warp` lands as top-level `warp_kit` with `warp` as its subcommand. A name the game's console owns is refused with a warning. |
+| `mmapi_console_available()` | Whether a console exists this session, built by the engine or hosted by MMAPI. |
+| `mmapi_console_echo(text)` | Post a line to the console, or to the log of the mod that called it when there is none. |
+| `mmapi_console_execute(line)` | Run a line through the console's own parser. |
+| `mmapi_console_parse_value(text)` | The literal parser that reads a mod command's untyped argument. It gives `true`, `false`, `undefined` for `null`, a number, a reference struct for `@path`, and text for anything else. |
+
+Register once, inside your latch. Registrations replace an earlier entry of the same name rather than duplicating it, and work while the agent is disabled.
 
 ## Combat
 
@@ -209,7 +226,7 @@ These are the ways mods talk to each other without a cross-mod call API.
 
 ### Never Call Another Mod's Functions
 
-Mod GML compiles into the game as **one program**. A call to a function that does not exist is a *compile error*, not a runtime error. If your mod names another mod's function and that mod is absent, your mod fails to compile and never loads. No `if` guard helps, because the name fails to resolve before any code runs.
+Mod GML compiles into the game as **one program**, and a name is looked up when the code runs. A call to a function that does not exist compiles, and throws when it runs. If your mod calls another mod's function and that mod is absent, the call throws every time it is reached. An `if` guard on the bare name does not help, because reading the name throws as well.
 
 Direct cross-mod state access uses **guarded global reads**. Globals are addressed by string through the accessor (`global[$ "name"]`), which resolves at runtime and yields `undefined` when the other mod is absent. Published custom hooks are the other coordination surface (see [Publishing Hooks For Your Mod](#publishing-hooks-for-your-mod)).
 
@@ -277,9 +294,11 @@ create_notification("mods/my_mod/notifications/something_happened", 60 * 5);
 // Prototypes only (untranslatable, bypasses filters):
 create_notification(ANCHOR.wrap_for_local("Something happened"));
 
-// Teleport the player to a named location, at pixel coordinates in that room.
-if (instance_exists(obj_ari)) {
-    ari_teleport_to_room("town", 1097, 1323);
+// Teleport the player to a location, at pixel coordinates in that room. The
+// teleport takes a LocationId, so resolve the name first (undefined for an unknown one).
+var _location = try_string_to_location_id("town");
+if (_location != undefined && instance_exists(obj_ari)) {
+    ari_teleport_to_room(_location, 1097, 1323);
 }
 
 // Play an engine sound by name (missing names are silent, so check first).

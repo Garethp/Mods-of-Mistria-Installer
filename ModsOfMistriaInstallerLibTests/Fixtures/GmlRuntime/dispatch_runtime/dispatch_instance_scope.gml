@@ -1,11 +1,11 @@
 // instance.created registrations carry their scope and are refused without one.
 //
-// The poll (mmapi_instances_poll) walks each registration's object with `with`,
-// which needs live instances the probe VM does not have, so this fixture proves
-// the registration half only: the refusal, the object on the record, the marker
-// per registration, and the duplicate rule that includes the object. The object
-// values here are plain numbers standing in for object assets, which the
-// registry never inspects.
+// This fixture proves the registration half, which is the refusal, the object
+// on the record, the marker per registration, and the duplicate rule that
+// includes the object. The object values here are plain numbers standing in
+// for object assets, which the registry never inspects. The poll
+// (mmapi_instances_poll) is run in instance_poll.gml, with stand-ins for the
+// objects it walks.
 
 function ic_a(inst) { }
 function ic_b(inst) { }

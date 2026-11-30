@@ -2,8 +2,7 @@
 // "declined" rather than "the value is now undefined".
 //
 // The false and 0 cases are the point of this file. Distinguishing a decline
-// from a real falsy value is protocol, separate from the disproven engine claim
-// about undefined comparing equal to false, and it is what typeof() in the
+// from a real falsy value is protocol, and it is what typeof() in the
 // dispatcher is for.
 
 function f_double(v, ctx)  { return v * 2; }

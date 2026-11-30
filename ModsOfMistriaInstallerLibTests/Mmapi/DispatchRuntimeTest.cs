@@ -2,8 +2,8 @@ using ModsOfMistriaInstallerLibTests.TestUtils;
 
 namespace ModsOfMistriaInstallerLibTests.Mmapi;
 
-// mmapi's hook engine, tested by running it. The whole framework (all 9 .gml
-// files, one namespace, the way the boot's global-script compile sees them) is
+// mmapi's hook engine, tested by running it. The whole framework (every .gml
+// file, one namespace, the way the boot's global-script compile sees them) is
 // concatenated with a prelude of assertion helpers and one test body, then
 // executed on the pinned fabricator VM.
 //
@@ -80,6 +80,38 @@ public class DispatchRuntimeTest
         // mod code: mmapi_run_installs and mmapi_hotkeys_poll. A throwing
         // installer must not stop the mods behind it from ever registering.
         AssertBodyPasses("mod_call_isolation.gml");
+    }
+
+    [Test]
+    public void ShouldCallAnInstanceHandlerOnceForEachInstance()
+    {
+        // The instance.created poll calls a handler once for each watched
+        // instance, with the instance as the argument and the registration's
+        // record as its self. With the debug agent's break on an error on the
+        // call goes through the native, and the handler sees the same self and
+        // the same argument. A handler that throws is contained.
+        AssertBodyPasses("instance_poll.gml");
+    }
+
+    [Test]
+    public void ShouldWriteTheOpeningLineOnceWithTheRelease()
+    {
+        // The framework's opening log line names the installer release, which
+        // is known only once every file has run, so it is written at the first
+        // install drain and never again.
+        AssertBodyPasses("boot_banner.gml");
+    }
+
+    [Test]
+    public void ShouldTellModCodeByItsScriptFolder()
+    {
+        // Whether a script folder is a mod's goes by the list the installer
+        // wrote. The list comes from a file of its own, so a question asked
+        // ahead of that file finds no mod's folder, and the list is read once
+        // it is there. The mod that called the framework is the one that
+        // declared from the caller's folder. The probe VM runs one file with
+        // no script folder, so the current mod stands in for it.
+        AssertBodyPasses("mod_folders.gml");
     }
 
     [Test]

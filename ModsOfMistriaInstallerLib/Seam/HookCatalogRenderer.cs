@@ -1,8 +1,7 @@
 namespace Garethp.ModsOfMistriaInstallerLib.Seam;
 
 // The generated mmapi_hook_catalog.gml: every declared hook name with its
-// kind, plus the alias and contention tables. Flat alternating pairs, since
-// the compat dialect is not trusted with chained array indexing.
+// kind, plus the alias and contention tables. Flat alternating pairs.
 public static class HookCatalogRenderer
 {
     public static string Render(SeamCatalog catalog)

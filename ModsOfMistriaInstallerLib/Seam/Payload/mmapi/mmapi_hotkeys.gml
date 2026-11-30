@@ -12,20 +12,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // mmapi_hotkeys.gml. The hotkey registry: mods register a keyboard vk, a
-// gamepad button, or a compound binding (a chord like SHIFT+F5) → callback,
+// gamepad button, or a compound binding (a chord like SHIFT+F5) -> callback,
 // and the module polls once per frame through its own lifecycle install -
 // press edges for triggers, level checks for a chord's held parts. A matched
 // chord consumes its trigger for that frame, so bare registrations on the same
 // code stay quiet. A binding registered by more than one mod logs a conflict
 // Warn and both stay registered, so a collision never silently drops one.
 
-// Button name → keyboard virtual-key code, undefined when the name is not a
+// Button name -> keyboard virtual-key code, undefined when the name is not a
 // supported keyboard key. This is the KEYBOARD vocabulary a mod's config
-// validates against: F1-F12, NUMPAD_0-9, single digits 0-9, single letters
-// A-Z, and the named specials. Gamepad names (GAMEPAD_*) return undefined
-// here BY DESIGN - they live in mmapi_hotkey_pad_from_name, so a config
-// accepting both families validates with
-// (vk_from_name(x) != undefined || pad_from_name(x) != undefined).
+// validates against: F1-F12, single digits 0-9, single letters A-Z, and
+// INSERT, DELETE, HOME, PAGE_UP, PAGE_DOWN, SHIFT, and CONTROL. Gamepad names
+// (GAMEPAD_*) return undefined here BY DESIGN. They live in
+// mmapi_hotkey_pad_from_name, so a config accepting both families validates
+// with (vk_from_name(x) != undefined || pad_from_name(x) != undefined).
 function mmapi_hotkey_vk_from_name(name) {
     if (!is_string(name)) { return undefined; }
 
@@ -74,16 +74,16 @@ function mmapi_hotkey_vk_from_name(name) {
 }
 
 // Reverse of mmapi_hotkey_vk_from_name: the friendly button name a vk resolves to,
-// for human-readable diagnostics (the conflict Warn / poll-failure Warn) instead of
+// for human-readable diagnostics (the conflict Warn / poll-failure Error) instead of
 // a bare ordinal. A single digit/letter reverses straight to its character; the named
-// keys (F1-F12, NUMPAD_*, specials) probe the forward map so the two never drift.
+// keys (F1-F12 and the specials) probe the forward map so the two never drift.
 // Falls back to "vk <ordinal>" for a code with no supported name.
 function mmapi_hotkey_name_from_vk(vk) {
     if (!is_real(vk)) { return "vk " + string(vk); }
 
     // Digit or letter: the forward map used the ASCII code directly (ord). Reverse it
-    // by indexing the contiguous vocabulary (via string_char_at + ord rather than chr,
-    // which the live runtime has but a headless VM's stdlib may not).
+    // by indexing the contiguous vocabulary (via string_char_at + ord, since the
+    // engine has no chr).
     if (vk >= ord("0") && vk <= ord("9")) {
         return string_char_at("0123456789", vk - ord("0") + 1);
     }
@@ -91,17 +91,15 @@ function mmapi_hotkey_name_from_vk(vk) {
         return string_char_at("ABCDEFGHIJKLMNOPQRSTUVWXYZ", vk - ord("A") + 1);
     }
 
-    // Named keys: find the name whose forward lookup yields this vk. This only runs on
-    // a conflict (or a failed callback), so a linear scan of the vocabulary is fine.
+    // A named key is the name whose forward lookup yields this vk. This runs on a
+    // conflict, on a failed callback, and once for each key that is asked about while
+    // a text field has the keyboard, so a linear scan of the vocabulary is fine.
     // Each probe is guarded: the forward map reads bare vk_* constants, which the live
     // runtime defines and a headless VM does not, and a diagnostics path must never
     // throw - a name that does not resolve just falls through to the "vk <ordinal>" form.
     var names = [
         "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12",
-        "NUMPAD_0", "NUMPAD_1", "NUMPAD_2", "NUMPAD_3", "NUMPAD_4",
-        "NUMPAD_5", "NUMPAD_6", "NUMPAD_7", "NUMPAD_8", "NUMPAD_9",
-        "INSERT", "DELETE", "HOME", "PAGE_UP", "PAGE_DOWN", "SHIFT", "ALT",
-        "CONTROL", "PAUSE_BREAK", "CAPS_LOCK", "NUM_LOCK", "SCROLL_LOCK",
+        "INSERT", "DELETE", "HOME", "PAGE_UP", "PAGE_DOWN", "SHIFT", "CONTROL",
     ];
     for (var i = 0; i < array_length(names); i++) {
         var candidate = undefined;
@@ -111,10 +109,10 @@ function mmapi_hotkey_name_from_vk(vk) {
     return "vk " + string(vk);
 }
 
-// The GAMEPAD half of the vocabulary: button name → gp_* button code, undefined
-// when the name is not a supported pad button. This is the pad vocabulary a
-// mod's config validates against: face buttons, shoulders/triggers, dpad,
-// stick clicks, SELECT, and START.
+// The GAMEPAD half of the vocabulary. It maps a button name to its gp_* button
+// code, and gives undefined when the name is not a supported pad button. A
+// mod's config validates against this pad vocabulary, which is face buttons,
+// shoulders/triggers, dpad, stick clicks, SELECT, and START.
 // The gp_* constants are live-engine bindings a headless VM does not define, the
 // same way the vk_* constants are: callers on a diagnostics path guard the call.
 // Shoulder naming follows the engine's own keycode_to_string: gp_shoulderl/r are
@@ -169,7 +167,7 @@ function mmapi_hotkey_name_from_pad(button) {
     return "pad button " + string(button);
 }
 
-// "SHIFT+F5" → ["SHIFT", "F5"]. Empty tokens ("+F5", "F5+", "A++B") make the
+// "SHIFT+F5" -> ["SHIFT", "F5"]. Empty tokens ("+F5", "F5+", "A++B") make the
 // whole name invalid, so a typo takes the designed invalid-name path.
 function __mmapi_hotkey_split_name(name) {
     var tokens = [];
@@ -281,6 +279,16 @@ function __mmapi_hotkey_chord_matched(parts, device_cap) {
     return false;
 }
 
+// Whether a chord already consumed this single part's code on this poll.
+function __mmapi_hotkey_part_consumed(part, consumed_vk, consumed_pad) {
+    var consumed = consumed_vk;
+    if (part.device == "pad") { consumed = consumed_pad; }
+    for (var s = 0; s < array_length(consumed); s++) {
+        if (consumed[s] == part.code) { return true; }
+    }
+    return false;
+}
+
 // Level twin for held-pattern mods (a mod polls this itself, on its own
 // schedule, the way bulk-buy style held gates already poll one code): are ALL
 // of the binding's parts down right now? No edge anywhere, no registration, no
@@ -324,9 +332,12 @@ function mmapi_hotkey_binding_held(binding) {
 // The LAST part is the trigger; the rest must be held when its press lands. A
 // matched chord CONSUMES its trigger for that frame - bare registrations on the
 // same code stay quiet. That is a guarantee, not an option: SHIFT+F5 is not F5.
-// Chord-vs-chord conflicts warn and both fire, like the single registries. A
-// multi-part chord whose trigger overlaps an existing bare registration warns
-// an advisory, because that bare bind goes quiet whenever the chord matches.
+// Two bindings with the same name warn and both fire, like the single
+// registries. A single-part binding is a bare bind for the precedence rule,
+// so a multi-part chord whose trigger is an existing bare registration or an
+// existing single-part binding warns an advisory, because that bind goes
+// quiet whenever the chord matches, and a single-part binding landing on a
+// chord's trigger warns the same way.
 // No register-time engine probe, for the register_pad reason: parts may be pad
 // codes whose validity is only observable against a connected device. The
 // poll's per-entry dead-marking is the backstop.
@@ -337,9 +348,21 @@ function mmapi_hotkey_register_binding(binding, callback, opts) {
     var mod_name = mmapi_current_mod();
     if (opts != undefined && opts[$ "mod_name"] != undefined) { mod_name = opts.mod_name; }
 
+    // A binding is a struct whose parts each carry a device and a code. The
+    // poll reads both of every part on every frame, so a value that lacks
+    // either is turned away here.
     var parts_ok = false;
     if (is_struct(binding)) {
-        try { parts_ok = array_length(binding.parts) > 0; } catch (__mmapi_binding_shape) {}
+        try {
+            var shape_parts = binding.parts;
+            parts_ok = array_length(shape_parts) > 0;
+            for (var p = 0; p < array_length(shape_parts) && parts_ok; p++) {
+                var shape_part = shape_parts[p];
+                parts_ok = is_struct(shape_part) && shape_part[$ "device"] != undefined && shape_part[$ "code"] != undefined;
+            }
+        } catch (__mmapi_binding_shape) {
+            parts_ok = false;
+        }
     }
     if (!parts_ok) {
         mmapi_log_warn(mod_name,
@@ -387,7 +410,66 @@ function mmapi_hotkey_register_binding(binding, callback, opts) {
         }
     }
 
+    // The same advisory across this registry, for a chord over a single-part
+    // binding on its trigger, and for a single-part binding on a chord's trigger.
+    if (array_length(parts) > 1) {
+        var trigger_part = parts[array_length(parts) - 1];
+        for (var i = 0; i < array_length(hotkeys); i++) {
+            var peer_parts = undefined;
+            try { peer_parts = hotkeys[i].binding.parts; } catch (__mmapi_overlap_shape) { continue; }
+            if (array_length(peer_parts) != 1) { continue; }
+            if (peer_parts[0].device != trigger_part.device || peer_parts[0].code != trigger_part.code) { continue; }
+            __mmapi_hotkey_overlap_warn(mod_name,
+                mmapi_hotkey_name_from_binding(hotkeys[i].binding), hotkeys[i].mod_name,
+                name, mod_name);
+        }
+    } else {
+        __mmapi_hotkey_warn_bare_overlap(parts[0].device, parts[0].code, mod_name);
+        __mmapi_hotkey_warn_other_registry(parts[0].device, parts[0].code, mod_name, true);
+    }
+
     array_push(hotkeys, { binding: binding, callback: callback, mod_name: mod_name });
+}
+
+// The conflict warning across the registries. One key or one button can be
+// registered by its code, or as a binding of one part, and the two are kept in
+// separate lists. Both fire on the press, so the second of them is warned the
+// way a second registration in one list is. `from_binding` says which list the
+// new registration is going into, and the other one is the one looked at.
+function __mmapi_hotkey_warn_other_registry(device, code, mod_name, from_binding) {
+    if (from_binding) {
+        var singles = (device == "pad") ? global[$ "__mmapi_pad_hotkeys"] : global[$ "__mmapi_hotkeys"];
+        if (singles == undefined) { return; }
+        for (var i = 0; i < array_length(singles); i++) {
+            var held_code = (device == "pad") ? singles[i][$ "button"] : singles[i][$ "vk"];
+            if (held_code != code) { continue; }
+            __mmapi_hotkey_conflict_warn(device, code, singles[i].mod_name, mod_name);
+        }
+        return;
+    }
+    var bindings = global[$ "__mmapi_binding_hotkeys"];
+    if (bindings == undefined) { return; }
+    for (var b = 0; b < array_length(bindings); b++) {
+        var peer_parts = undefined;
+        try { peer_parts = bindings[b].binding.parts; } catch (__mmapi_other_shape) { continue; }
+        if (array_length(peer_parts) != 1) { continue; }
+        if (peer_parts[0].device != device || peer_parts[0].code != code) { continue; }
+        __mmapi_hotkey_conflict_warn(device, code, bindings[b].mod_name, mod_name);
+    }
+}
+
+// One conflict's warning, in the words a conflict inside one list has.
+function __mmapi_hotkey_conflict_warn(device, code, first_mod, second_mod) {
+    var name = "";
+    try {
+        name = (device == "pad") ? mmapi_hotkey_name_from_pad(code) : mmapi_hotkey_name_from_vk(code);
+    } catch (__mmapi_conflict_name) {
+        name = string(code);
+    }
+    mmapi_log_warn(second_mod,
+        "mmapi hotkey conflict: " + name + " is registered by "
+        + string(first_mod) + " and now also by " + string(second_mod)
+        + ". Both will fire");
 }
 
 // The overlap advisory, one symmetric shape for both registration directions.
@@ -396,6 +478,9 @@ function mmapi_hotkey_register_binding(binding, callback, opts) {
 // bare binding is otherwise untouched. warn_to is the registrant whose log
 // carries the line.
 function __mmapi_hotkey_overlap_warn(warn_to, bare_name, bare_mod, chord_name, chord_mod) {
+    // A mod that binds a key and a chord over it chose the pair itself, so the
+    // advisory is for two different mods.
+    if (bare_mod == chord_mod) { return; }
     mmapi_log_warn(warn_to,
         "mmapi hotkey overlap: " + bare_name + " (" + bare_mod + ") and "
         + chord_name + " (" + chord_mod + ") share a trigger. The compound keybind "
@@ -460,18 +545,19 @@ function mmapi_hotkey_register(vk, callback, opts) {
     }
 
     __mmapi_hotkey_warn_bare_overlap("kb", vk, mod_name);
+    __mmapi_hotkey_warn_other_registry("kb", vk, mod_name, false);
     array_push(hotkeys, { vk: vk, callback: callback, mod_name: mod_name });
 }
 
 // The gamepad twin of mmapi_hotkey_register: button is a gp_* code (resolve a
 // config name through mmapi_hotkey_pad_from_name first). A separate registry
-// keeps the namespaces distinct - F1 and GAMEPAD_A can never conflict - and the
-// keyboard path byte-identical for existing registrants. No register-time engine
-// probe: the keyboard probe leans on keyboard_check being side-effect-free and
-// always answerable, but a pad code's validity is only observable against a
-// CONNECTED device, and none may be plugged in at registration. The poll's
-// per-entry dead-marking is the backstop for a genuinely bad code, and an
-// unplugged controller is NOT an error - the entry just waits for one.
+// keeps the namespaces distinct, so F1 and GAMEPAD_A can never conflict. There
+// is no register-time engine probe. The keyboard probe leans on keyboard_check
+// being side-effect-free and always answerable, but a pad code's validity is
+// only observable against a CONNECTED device, and none may be plugged in at
+// registration. The poll's per-entry dead-marking is the backstop for a
+// genuinely bad code, and an unplugged controller is NOT an error. The entry
+// just waits for one.
 function mmapi_hotkey_register_pad(button, callback, opts) {
     if (global[$ "__mmapi_pad_hotkeys"] == undefined) { global.__mmapi_pad_hotkeys = []; }
     var hotkeys = global.__mmapi_pad_hotkeys;
@@ -489,6 +575,7 @@ function mmapi_hotkey_register_pad(button, callback, opts) {
     }
 
     __mmapi_hotkey_warn_bare_overlap("pad", button, mod_name);
+    __mmapi_hotkey_warn_other_registry("pad", button, mod_name, false);
     array_push(hotkeys, { button: button, callback: callback, mod_name: mod_name });
 }
 
@@ -536,9 +623,9 @@ function mmapi_hotkey_capability_report() {
     // Engine-side sentinel for every key the RESOLVER declares unsupported: probe the
     // raw Windows codes directly (the resolver has no path to them, so nothing else
     // would notice the engine's key table gaining one). The expected outcome is
-    // compact ("none"); any code the engine now ACCEPTS is named - that is the signal
-    // to re-add resolver support for its key (acceptance means the code is valid,
-    // not necessarily that the physical key delivers - re-test before re-adding).
+    // compact ("none"). Any code the engine ACCEPTS is named, which is the signal
+    // to add resolver support for its key. Acceptance means the code is valid,
+    // and not necessarily that the physical key delivers, so test before adding.
     var raw_codes = [18, 19, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 20, 144, 145];
     var raw_names = ["alt", "pause",
         "numpad0", "numpad1", "numpad2", "numpad3", "numpad4",
@@ -614,6 +701,66 @@ function mmapi_hotkey_capability_report() {
     return summary;
 }
 
+// Whether a text field has the keyboard. The engine keeps the node that last
+// took typed text, and mutes its own keyboard input while it holds one.
+function __mmapi_hotkey_typing() {
+    var typing = false;
+    try {
+        typing = (global.__anchor[$ "text_input_node"] != undefined);
+    } catch (__mmapi_typing_err) {
+        typing = false;
+    }
+    return typing;
+}
+
+// Whether a key is held back while a text field has the keyboard. The keys the
+// vocabulary names that type nothing go on working, which are the function
+// keys, the navigation keys, SHIFT, and CONTROL. Every other key is held. A
+// letter or a digit types a character. A key the vocabulary does not name,
+// which a mod can still register by its code, may be the space bar, Enter, or
+// a punctuation key, so it is held as well.
+function __mmapi_hotkey_types_text(vk) {
+    // The answer for a key never changes, and finding it walks the
+    // vocabulary, so each key is looked up once.
+    var known = global[$ "__mmapi_hotkey_types"];
+    if (known == undefined) {
+        known = {};
+        global.__mmapi_hotkey_types = known;
+    }
+    var slot = string(vk);
+    var types = known[$ slot];
+    if (types != undefined) { return types; }
+    types = true;
+    try {
+        var name = mmapi_hotkey_name_from_vk(vk);
+        types = (string_length(name) == 1) || (string_copy(name, 1, 3) == "vk ");
+    } catch (__mmapi_types_err) {
+        types = true;
+    }
+    known[$ slot] = types;
+    return types;
+}
+
+// Reads the keyboard as typed on through the next poll. A text field that
+// lets go of the keyboard for another one to take it on the next frame calls
+// this, so the poll that runs between the two holds the same keys.
+function __mmapi_hotkey_typing_carry() {
+    global.__mmapi_hotkey_typing_carried = true;
+}
+
+// Whether a binding's trigger is a key that types a character.
+function __mmapi_hotkey_trigger_types_text(binding) {
+    var types = false;
+    try {
+        var parts = binding.parts;
+        var trigger = parts[array_length(parts) - 1];
+        types = (trigger.device == "kb") && __mmapi_hotkey_types_text(trigger.code);
+    } catch (__mmapi_trigger_err) {
+        types = false;
+    }
+    return types;
+}
+
 function mmapi_hotkeys_poll() {
     if (global[$ "__mmapi_hotkey_caps_done"] != true) {
         global.__mmapi_hotkey_caps_done = true;
@@ -623,10 +770,20 @@ function mmapi_hotkeys_poll() {
                 { description: "Re-run the hotkey keycode capability sweep and return the summary line.", mod_name: "mmapi" });
         } catch (__mmapi_cap_reg) {}
     }
+    // While a text field has the keyboard, a key that can type is text and
+    // not a hotkey. A hotkey on such a key, alone or as a chord's trigger,
+    // stays quiet until the field lets go. The function keys, the navigation
+    // keys, SHIFT, and CONTROL type nothing, so their hotkeys go on working.
+    var typing = __mmapi_hotkey_typing();
+    if (global[$ "__mmapi_hotkey_typing_carried"] == true) {
+        global.__mmapi_hotkey_typing_carried = false;
+        typing = true;
+    }
     // Compound entries first: a matched chord fires AND consumes its trigger, so
-    // the single loops below skip that code this frame. SHIFT+F5 is not F5.
-    // Single-part bindings registered through register_binding consume nothing -
-    // they ARE the bare bind.
+    // the single loops below skip that code this frame. SHIFT+F5 is not F5. A
+    // single-part binding registered through register_binding IS the bare bind
+    // and goes quiet the same way, which is why the list is walked in two
+    // passes, multi-part chords before single parts.
     var consumed_vk = [];
     var consumed_pad = [];
     var chord_hotkeys = global[$ "__mmapi_binding_hotkeys"];
@@ -634,39 +791,48 @@ function mmapi_hotkeys_poll() {
         var chord_device_cap = undefined;
         try { chord_device_cap = GAMEPADS_COUNT; } catch (__mmapi_chord_cap) {}
         if (chord_device_cap == undefined) { chord_device_cap = 12; }
-        for (var b = 0; b < array_length(chord_hotkeys); b++) {
-            var chord_entry = chord_hotkeys[b];
-            if (chord_entry[$ "dead"] == true) { continue; }
-            // Same per-entry dead-marking as the single loops: a throw disables
-            // the ENTRY, never the poll.
-            var chord_matched = false;
-            try {
-                chord_matched = __mmapi_hotkey_chord_matched(chord_entry.binding.parts, chord_device_cap);
-            } catch (chord_err) {
-                chord_entry.dead = true;
-                mmapi_log_warn(chord_entry.mod_name,
-                    "mmapi hotkey " + mmapi_hotkey_name_from_binding(chord_entry.binding) + " from "
-                    + chord_entry.mod_name + " disabled: the engine rejected its poll: " + string(chord_err));
-                continue;
-            }
-            if (chord_matched) {
-                var chord_parts = chord_entry.binding.parts;
-                if (array_length(chord_parts) > 1) {
-                    var chord_trigger = chord_parts[array_length(chord_parts) - 1];
-                    if (chord_trigger.device == "kb") {
-                        array_push(consumed_vk, chord_trigger.code);
-                    } else {
-                        array_push(consumed_pad, chord_trigger.code);
-                    }
-                }
+        for (var pass = 0; pass < 2; pass++) {
+            for (var b = 0; b < array_length(chord_hotkeys); b++) {
+                var chord_entry = chord_hotkeys[b];
+                if (chord_entry[$ "dead"] == true) { continue; }
+                var part_total = 0;
+                try { part_total = array_length(chord_entry.binding.parts); } catch (__mmapi_chord_shape) { continue; }
+                if (pass == 0 && part_total < 2) { continue; }
+                if (pass == 1 && part_total >= 2) { continue; }
+                if (typing && __mmapi_hotkey_trigger_types_text(chord_entry.binding)) { continue; }
+                if (part_total == 1 && __mmapi_hotkey_part_consumed(chord_entry.binding.parts[0], consumed_vk, consumed_pad)) { continue; }
+                // The same per-entry dead-marking as the single loops. A throw
+                // disables the ENTRY, never the poll.
+                var chord_matched = false;
                 try {
-                    chord_entry.callback();
+                    chord_matched = __mmapi_hotkey_chord_matched(chord_entry.binding.parts, chord_device_cap);
                 } catch (chord_err) {
-                    mmapi_warn_rate_limited(
-                        "hotkey_binding:" + mmapi_hotkey_name_from_binding(chord_entry.binding) + ":" + chord_entry.mod_name,
-                        chord_entry.mod_name,
+                    chord_entry.dead = true;
+                    mmapi_log_warn(chord_entry.mod_name,
                         "mmapi hotkey " + mmapi_hotkey_name_from_binding(chord_entry.binding) + " from "
-                        + chord_entry.mod_name + " failed: " + string(chord_err));
+                        + chord_entry.mod_name + " disabled: the engine rejected its poll: " + string(chord_err));
+                    continue;
+                }
+                if (chord_matched) {
+                    var chord_parts = chord_entry.binding.parts;
+                    if (array_length(chord_parts) > 1) {
+                        var chord_trigger = chord_parts[array_length(chord_parts) - 1];
+                        if (chord_trigger.device == "kb") {
+                            array_push(consumed_vk, chord_trigger.code);
+                        } else {
+                            array_push(consumed_pad, chord_trigger.code);
+                        }
+                    }
+                    try {
+                        if (__mmapi_error_traced()) { method_call(__mmapi_traced_callback, [chord_entry]); } else { chord_entry.callback(); }
+                    } catch (chord_err) {
+                        __mmapi_failure("hotkey",
+                            "hotkey_binding:" + mmapi_hotkey_name_from_binding(chord_entry.binding) + ":" + chord_entry.mod_name,
+                            chord_entry.mod_name,
+                            "mmapi hotkey " + mmapi_hotkey_name_from_binding(chord_entry.binding) + " from "
+                            + chord_entry.mod_name + " failed: " + string(chord_err));
+                        __mmapi_debug_error_hit("hotkey", chord_entry.mod_name, undefined, chord_err);
+                    }
                 }
             }
         }
@@ -679,6 +845,7 @@ function mmapi_hotkeys_poll() {
     for (var i = 0; i < count; i++) {
         var entry = hotkeys[i];
         if (entry[$ "dead"] == true) { continue; }
+        if (typing && __mmapi_hotkey_types_text(entry.vk)) { continue; }
         // A chord consumed this code this frame: the bare bind stays quiet.
         var suppressed = false;
         for (var s = 0; s < array_length(consumed_vk); s++) {
@@ -700,13 +867,14 @@ function mmapi_hotkeys_poll() {
         }
         if (pressed) {
             try {
-                entry.callback();
+                if (__mmapi_error_traced()) { method_call(__mmapi_traced_callback, [entry]); } else { entry.callback(); }
             } catch (err) {
-                mmapi_warn_rate_limited(
+                __mmapi_failure("hotkey",
                     "hotkey:" + string(entry.vk) + ":" + entry.mod_name,
                     entry.mod_name,
                     "mmapi hotkey " + mmapi_hotkey_name_from_vk(entry.vk) + " from "
                     + entry.mod_name + " failed: " + string(err));
+                __mmapi_debug_error_hit("hotkey", entry.mod_name, undefined, err);
             }
         }
     }
@@ -753,13 +921,14 @@ function mmapi_hotkeys_poll() {
         }
         if (pad_pressed) {
             try {
-                pad_entry.callback();
+                if (__mmapi_error_traced()) { method_call(__mmapi_traced_callback, [pad_entry]); } else { pad_entry.callback(); }
             } catch (pad_err) {
-                mmapi_warn_rate_limited(
+                __mmapi_failure("hotkey",
                     "hotkey_pad:" + string(pad_entry.button) + ":" + pad_entry.mod_name,
                     pad_entry.mod_name,
                     "mmapi hotkey " + mmapi_hotkey_name_from_pad(pad_entry.button) + " from "
                     + pad_entry.mod_name + " failed: " + string(pad_err));
+                __mmapi_debug_error_hit("hotkey", pad_entry.mod_name, undefined, pad_err);
             }
         }
     }

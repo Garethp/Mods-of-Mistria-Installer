@@ -1,7 +1,7 @@
 # momi-gml-probe
 
 A binary that compiles a GML file and executes it on the pinned
-[Fabricator](https://github.com/kyren/fabricator) VM, so MOMI's test suite can
+[Fabricator](https://github.com/NPC-Studio/fabricator) VM, so MOMI's test suite can
 exercise the carried MMAPI framework without a separate Fabricator checkout. It
 executes, so it never ships.
 

@@ -44,10 +44,10 @@ deq("a throwing override is skipped and the next one still answers",
 // reads live engine state, or a write-back after the dispatch. A few seams
 // skip that site catch because their dispatch line is provably total - a
 // literal ctx like { player: self } and a bare assignment of the return have
-// nothing left to fail. The worry this section retires is that those bare
-// seams are unprotected against throwing callbacks: they are not, because
-// callback isolation never came from the site catch. Both bare shapes below
-// reproduce real catalog seams and survive a thrower.
+// nothing left to fail. Those bare seams are protected against throwing
+// callbacks all the same, because callback isolation comes from the dispatcher
+// and not from the site catch. Both bare shapes below reproduce real catalog
+// seams and survive a thrower.
 
 // player_move_speed's seam body, in shape: no try/catch anywhere.
 function i_move_speed_seam() {

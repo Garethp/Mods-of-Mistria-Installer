@@ -45,7 +45,7 @@ See [What MMAPI Checks At Registration](HOOKS.md#what-mmapi-checks-at-registrati
 
 ## A Handler Throws
 
-A throwing handler never breaks the game or another mod. The framework skips it per its kind and logs a rate-limited warning attributed to your mod. Find it in the log, and check per-mod error counts with `mmapi_hook_stats()`. See [Error Isolation](HOOKS.md#error-isolation).
+A throwing handler never breaks the game or another mod. The framework skips it per its kind and logs a rate-limited error attributed to your mod. Find it in the log, and check per-mod error counts with `mmapi_hook_stats()`. See [Error Isolation](HOOKS.md#error-isolation).
 
 ## Config Or Save Data Reset
 
@@ -53,6 +53,22 @@ A throwing handler never breaks the game or another mod. The framework skips it 
 - If an existing config or per-save primary no longer parses, MMAPI tries its adjacent `.bak` last-good copy and logs the recovery. If neither parses, the warning names both files.
 - A missing primary means genuinely fresh data. MMAPI does not resurrect a leftover backup in that case.
 - Config IO at top-level boot throws. Load from a handler or the first `mmapi_register` drain.
+
+## When A Save Silently Refuses To Load
+
+You pick a save, the load starts, and the game returns to the title screen with no dialog and nothing after `Setup.gml` in the verbose log. Where to look, in order:
+
+1. **`%LOCALAPPDATA%\FieldsOfMistria\error_log.json` and `crash-images\`.** GML runtime errors land here with a VM backtrace. Check the file's timestamp, because it is not cleared between sessions, and a stale entry from an earlier crash reads exactly like fresh evidence.
+2. If those are silent, the failure is native, inside a function the engine implements outside the shipped GML, typically a hard `string_to_*` resolving a name the current install does not define. The engine forgets an unknown spell, perk, or status effect with a `Dropping unknown ...` warn in the log instead of aborting, and with MMAPI installed the save-load tolerance fixes do the same for the names the engine resolves fatally, with `MMAPI: save carried ... - dropped` warns, so look for both kinds of warn first. On a vanilla game install the usual cause is a save made with a mod that is no longer installed, such as a placed custom object or a custom item queued on the pet. Reinstall the mod, or MOMI, and the save will load.
+3. The load's last verbose-log trace names the stage that failed. The load prints a trace as each stage completes, "Loaded files", "Loaded player", "Loaded grids", "Loaded t2 and npcs" and finally "Finished load", so the first one missing is the stage that was running. The player stage covers spells, status effects, and stats. The later stages cover world state.
+
+With MMAPI installed, the `save_load_*` tolerance family converts the load pipeline's fatal name lookups into named warns of the form `MMAPI: save carried ... - dropped`, so a bounce-to-title then points at something the catalog doesn't cover.
+
+> [!TIP]
+> The quickest way to see those warns live is to launch the game from a terminal, which streams the engine's full log to stdout. From the install directory, run `& .\FieldsOfMistria.exe 2>&1 | Write-Host`.
+
+> [!NOTE]
+> A `Checksums test failed! Save has been tampered` WARN on load is advisory. Vanilla emits it for any modded save and continues. It is never the reason a save load failed.
 
 ## Preflight One Mod
 
@@ -73,7 +89,3 @@ The pristine zip is optional when MOMI can locate the installed game's backup. `
 ## It Worked, Then A Game Update Broke It
 
 A game update rewrites engine scripts, so a seam may no longer anchor. On a normal install, a seam-staging failure skips every selected mod that carries GML and proceeds with the content-only rebuild, and it does not retain the previous GML layer. `--fail-on-skip` turns that fallback into a hard stop. The fix is a MOMI update carrying a re-checked catalog, not a change to your mod. Catalog contributors can inspect the batch with `--seam-check` (see [Game Updates](SEAMS.md#game-updates) and [Reading Seam-Check Failures](SEAMS.md#reading-seam-check-failures)).
-
-## Still Stuck
-
-Turn on the in-game debug agent for live watches, breakpoints, and stepping. See [Debug](DEBUG.md).

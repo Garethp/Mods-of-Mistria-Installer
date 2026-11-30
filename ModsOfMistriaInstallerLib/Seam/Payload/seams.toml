@@ -9,7 +9,7 @@
 # arrangement of entries are Copyright (C) 2026 Anna Nomoly, licensed under
 # the terms in ModsOfMistriaInstallerLib/Seam/Payload/mmapi/LICENSE.
 
-# The mmapi v2 seam catalog: the hook declarations and the anchored engine edits
+# The mmapi seam catalog holds the hook declarations and the anchored engine edits
 # that wire the named-hook API into the game. Each [[hook]] declares one named
 # hook once: its kind, its contract, and (provider = "runtime") whether the
 # framework itself emits it with no seam behind it. Each [[seam]] is an engine
@@ -2691,8 +2691,7 @@ marker  = "mmapi_monsters_run_step_begin"
 # nowhere in pristine, so the early return is safe. A redirect is bounds- and
 # integer-checked because List.get() asserts out of range and every id in
 # [0, count) is a defined state at spawn. The injected try/catch contains a
-# throwing handler on its own, and the enclosing function's arity has no
-# bearing on that; see the old guarded-call quirk note in mmapi.gml.
+# throwing handler.
 [[seam]]
 id      = "fsm_transition"
 file    = "gml/scripts/GameplaySystems/Fsm/StateMachine.gml"
@@ -2760,8 +2759,8 @@ marker  = "spirit_projectile_step"
 # interacts with the elevator (the 3rd register_interaction arg), not on the
 # interactability condition (the 4th arg). The condition is polled every frame for
 # in-range interactables (par_interactable has_potential_interactions), so a
-# side-effect there fired the "lift locked" conversation on any Interact press near
-# the elevator, for example using the ladder at the mines entrance. As an action
+# side-effect there would fire the "lift locked" conversation on any Interact press
+# near the elevator, for example using the ladder at the mines entrance. As an action
 # guard, the engine's facing and selection route the press to the faced
 # interactable, so the message fires only on a real elevator press. Returning false
 # vetoes opening Menu.Elevator.
@@ -4203,11 +4202,10 @@ provides = ["status_effect.hud_icon"]
 # local_get is a native builtin (fabricator extension): the pristine tree has no
 # GML body for it, so no template, target, text, or wrap form can reach inside
 # it and a wrap has nothing to rename. Each lookup is captured instead by
-# redirecting every GML call site to the framework wrapper: 107 calls on 102
-# lines across 35 files at catalog time, every one a direct single-argument
-# call, none in member-access or reference position (verified against
-# pristine). Token-matched: the identifier local_get immediately applied with
-# an open paren; the distinct identifiers local_get_info, local_get_pronouns,
+# redirecting every GML call site to the framework wrapper. Every call site is
+# a direct single-argument call, and none is in member-access or reference
+# position. The token matched is the identifier local_get immediately applied with
+# an open paren. The distinct identifiers local_get_info, local_get_pronouns,
 # and local_get_default_pronouns can never match. Applied after all
 # [[seam]]/[[engine_fix]] edits so anchored seams keep matching pristine text;
 # call tokens inside seam-injected text are rewritten too (correct semantics).
@@ -4238,7 +4236,7 @@ replace = '''
             TICK++;'''
 marker  = "mmapi_run_installs();"
 
-# The tarball chop passed a hardcoded is_burn of true, which burn-throttled
+# The tarball chop passes a hardcoded is_burn of true, which burn-throttles
 # every non-fire tarball chop against stump and fruit tree iframes. The fix
 # passes the tarball's real fire flag through.
 [[engine_fix]]
@@ -4256,7 +4254,7 @@ marker  = "mmapi_tarball_chop_burn_flag"
 
 # The max-crafts Item loop divides by a modified component count and misses
 # the zero guard its own Duration branch has, so a zero-cost component
-# crashed the craft menu. The fix skips such a component instead.
+# crashes the craft menu. The fix skips such a component instead.
 [[engine_fix]]
 name    = "max_crafts_zero_component"
 file    = "gml/scripts/UI/Anchor/Menus/CraftingMenu.gml"
@@ -5029,7 +5027,7 @@ replace = '''
 marker  = "mmapi_save_infusion_tolerance"
 
 # The pet deserialize falls back to cat_tabby for an unknown variant, and
-# barn/coop animals had no such guard. The saved variant string is copied
+# barn/coop animals have no such guard. The saved variant string is copied
 # raw, and the first prototype.variants.get dereference, for the production
 # tier or a sprite pack, crashes during gameplay rather than at load.
 # Variants are fiddle content, so mods mint them. The fix falls back to the

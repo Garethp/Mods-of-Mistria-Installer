@@ -1,15 +1,14 @@
-// The seam-uniformity claim: `v != undefined` and `typeof(v) != "undefined"`
-// decide identically for every value this dialect can produce, on every data
-// path a dispatch result can travel. The override seams test their
-// mmapi_run_override result with one form or the other; if the two forms can
-// ever disagree, normalizing the seams to typeof would change behaviour.
+// `v != undefined` and `typeof(v) != "undefined"` decide identically for every
+// value this dialect can produce, on every data path a dispatch result can
+// travel. The seams test a dispatch result with one form or the other, so the
+// two forms must never disagree.
 //
 // Each value asserts the BICONDITIONAL directly - (v == undefined) must equal
 // (typeof(v) == "undefined"), and likewise for the negated pair - so a FAIL
 // names the exact value and path where the forms diverge.
 //
 // Every line below must print PASS. A FAIL means the forms are NOT equivalent
-// on the pinned VM and the seams must keep their current comparisons.
+// on the pinned VM, and each seam's choice of form then matters.
 
 function ueq_expect(label, got, want) {
     if (got == want) {
@@ -28,9 +27,8 @@ function ueq_check(label, v) {
 }
 
 // ---------------------------------------------------------------------------
-// Direction 1: undefined itself, on every suspect path. The danger case is an
-// undefined that fails `== undefined` while typeof still says "undefined"
-// (the historical deep-call-frame suspicion).
+// Direction 1: undefined itself, on every path. The danger case is an
+// undefined that fails `== undefined` while typeof still says "undefined".
 // ---------------------------------------------------------------------------
 
 ueq_check("undefined literal", undefined);
@@ -113,20 +111,20 @@ ueq_check("bool false via 2 frames", ueq_ret_false_d2());
 ueq_check("int64 zero via 2 frames", ueq_ret_zero_d2());
 
 // ---------------------------------------------------------------------------
-// The behavioural twin: the old and new seam conditions themselves, evaluated
-// side by side over the winning-value shapes an override can produce. This is
-// the exact decision the normalized seams make.
+// What follows is the behavioral twin of the checks above. The two seam
+// conditions themselves are evaluated side by side over the winning-value
+// shapes an override can produce. This is the exact decision a seam makes.
 // ---------------------------------------------------------------------------
 
-function ueq_old_consumes(v) {
+function ueq_loose_consumes(v) {
     return v != undefined;
 }
-function ueq_new_consumes(v) {
+function ueq_typeof_consumes(v) {
     return typeof(v) != "undefined";
 }
 function ueq_same_decision(label, v) {
-    ueq_expect(label + ": old and new seam conditions agree",
-        ueq_old_consumes(v) == ueq_new_consumes(v), true);
+    ueq_expect(label + ": the loose and the typeof conditions agree",
+        ueq_loose_consumes(v) == ueq_typeof_consumes(v), true);
 }
 
 ueq_same_decision("override answer undefined", undefined);

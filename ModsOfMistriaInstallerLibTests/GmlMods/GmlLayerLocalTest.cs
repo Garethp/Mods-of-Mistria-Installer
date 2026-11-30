@@ -80,6 +80,9 @@ public class GmlLayerLocalTest
 
                 Assert.That(live.GetEntry(SeamStager.HookCatalogRel), Is.Not.Null);
                 Assert.That(live.GetEntry(SeamStager.InstallStampRel), Is.Not.Null);
+                Assert.That(live.GetEntry(SeamStager.InstanceNamesRel), Is.Not.Null);
+                Assert.That(live.GetEntry(SeamStager.ModFoldersRel), Is.Not.Null);
+                Assert.That(live.GetEntry(SeamStager.ObjectParentsRel), Is.Not.Null);
                 Assert.That(live.GetEntry("assets/gml/scripts/example_mod/core/State.gml"), Is.Not.Null);
 
                 foreach (var rel in plan.Seamed.Keys)

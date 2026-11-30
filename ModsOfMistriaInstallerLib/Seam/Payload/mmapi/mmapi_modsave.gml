@@ -14,7 +14,7 @@
 // mmapi_modsave.gml. Per-save mod data: each registered mod hands over a
 // struct payload, which lands in a JSON sidecar keyed by the save prefix. The
 // prefix is read off the save path.
-// Example: ".../saves/game-abc123-01.sav" → prefix "abc123"
+// Example: ".../saves/game-abc123-01.sav" -> prefix "abc123"
 //
 // This module uses the framework the same way a mod would. At file scope it
 // registers two ordinary event handlers on the hook engine, "save.game_saving"
@@ -26,7 +26,7 @@ function mmapi_modsave_register(mod_name, save_fn, load_fn) {
     array_push(global.__mmapi_modsave, { mod_name: mod_name, save_fn: save_fn, load_fn: load_fn });
 }
 
-// "game-<prefix>-..." → the prefix. "" when the path carries no game ident.
+// "game-<prefix>-..." -> the prefix. "" when the path carries no game ident.
 function mmapi_modsave_prefix(save_path) {
     var path = string(save_path);
     var marker = "game-";
@@ -43,10 +43,9 @@ function mmapi_modsave_file(mod_name, prefix) {
     return mmapi_mod_data_dir(mod_name) + "/saves/" + prefix + ".json";
 }
 
-// The mod's save_fn and load_fn run inside a plain try/catch. A failure warns
-// and the loop continues to the other mods, so one bad mod cannot cost every
-// other mod its save. The try/catch was once believed inert here, since
-// run_save and run_load take arguments; that claim is false (see mmapi.gml).
+// The mod's save_fn and load_fn run inside a plain try/catch. A failure is
+// logged as an error and the loop continues to the other mods, so one bad mod
+// cannot cost every other mod its save.
 function mmapi_modsave_run_save(save_path) {
     var prefix = mmapi_modsave_prefix(save_path);
     if (prefix == "") { return; }
@@ -57,29 +56,43 @@ function mmapi_modsave_run_save(save_path) {
         var entry = registrations[i];
         var data = undefined;
         try {
-            data = entry.save_fn();
+            if (__mmapi_error_traced()) { data = method_call(__mmapi_traced_save_fn, [entry]); } else { data = entry.save_fn(); }
         } catch (err) {
-            mmapi_warn_rate_limited(
+            __mmapi_failure("save",
                 "modsave_save:" + entry.mod_name,
                 entry.mod_name,
                 "mmapi modsave: save_fn from " + entry.mod_name + " failed: "
                 + string(err));
+            __mmapi_debug_error_hit("save", entry.mod_name, undefined, err);
             // `data` stays undefined, which skips this mod's write below and
             // leaves its previous sidecar intact. Same outcome as a save_fn
             // that declines by returning nothing: a mod whose save_fn threw
             // produced no data, so its old state must not be overwritten.
         }
         if (data == undefined) { continue; }
-        var dir = mmapi_mod_data_dir(entry.mod_name) + "/saves";
-        if (directory_exists(dir) == false) { directory_create(dir); }
-        var path = mmapi_modsave_file(entry.mod_name, prefix);
-        // The last-good copy, from the old contents, before the primary write.
-        // The ordering is the design (see __mmapi_backup_last_good): a failed
-        // backup leaves the primary's old good state, and a failed primary
-        // leaves the previous state in .bak. Guarded, so a backup failure costs
-        // neither this mod's save nor, since this is a loop, anyone else's.
-        __mmapi_backup_last_good(entry.mod_name, path);
-        save_json_file(path, data);
+        // The write is contained as the call is. Data the engine cannot write,
+        // such as a struct that holds a function, throws here, and that is the
+        // mod's failure. The loop goes on to the other mods.
+        try {
+            var dir = mmapi_mod_data_dir(entry.mod_name) + "/saves";
+            if (directory_exists(dir) == false) { directory_create(dir); }
+            var path = mmapi_modsave_file(entry.mod_name, prefix);
+            // The last-good copy is made from the old contents, before the
+            // primary write. The ordering is the design (see
+            // __mmapi_backup_last_good). A failed primary write leaves the
+            // previous state in .bak. The backup is guarded, so its failure
+            // costs neither this mod's save nor, since this is a loop, anyone
+            // else's.
+            __mmapi_backup_last_good(entry.mod_name, path);
+            save_json_file(path, data);
+        } catch (err) {
+            __mmapi_failure("save",
+                "modsave_write:" + entry.mod_name,
+                entry.mod_name,
+                "mmapi modsave: the save data of " + entry.mod_name + " could not be written: "
+                + string(err));
+            __mmapi_debug_error_hit("save", entry.mod_name, undefined, err);
+        }
     }
 }
 
@@ -106,13 +119,14 @@ function mmapi_modsave_run_load(save_path) {
             }
         }
         try {
-            entry.load_fn(data);
+            if (__mmapi_error_traced()) { method_call(__mmapi_traced_load_fn, [entry, data]); } else { entry.load_fn(data); }
         } catch (err) {
-            mmapi_warn_rate_limited(
+            __mmapi_failure("save",
                 "modsave_load:" + entry.mod_name,
                 entry.mod_name,
                 "mmapi modsave: load_fn from " + entry.mod_name + " failed: "
                 + string(err));
+            __mmapi_debug_error_hit("save", entry.mod_name, undefined, err);
         }
     }
 }
