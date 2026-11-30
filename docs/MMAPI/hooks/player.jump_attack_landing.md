@@ -38,7 +38,7 @@ The test runs while the player has the Jump Attack perk set, holds a weapon, and
 
 - The value starts `true` for a node that is neither collideable nor water, and `false` otherwise.
 - The engine combines the four corners with `&&`, so the first `false` refuses the landing on that frame and ends that frame's corner tests.
-- A final value that is not a boolean is coerced in that `&&` chain, so a string or a number other than zero counts as `true`.
+- A final value that is not a boolean is read for its truth in that `&&` chain. A text counts as `true`, and a number counts as `true` only when it is above 0.5.
 
 ## Usage
 

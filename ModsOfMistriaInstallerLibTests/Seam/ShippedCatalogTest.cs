@@ -48,6 +48,33 @@ public class ShippedCatalogTest
     }
 
     [Test]
+    public void ShouldAddNoCharacterOutsideAsciiToAnEngineFile()
+    {
+        // The engine finds a stack frame's line by reading a character offset as
+        // a byte offset. A character outside ASCII that a seam adds would make
+        // every line under it read too low in a call stack.
+        var pristine = new MemoryPristineSource(
+            _pristine.ToDictionary(f => f.Key, f => Encoding.UTF8.GetBytes(f.Value)));
+
+        var staged = SeamStager.Simulate(_catalog, pristine);
+
+        var offenders = staged
+            .Where(f => f.Value.Text.Count(c => c > 127) > _pristine[f.Key].Count(c => c > 127))
+            .Select(f => f.Key)
+            .ToList();
+        Assert.That(offenders, Is.Empty);
+    }
+
+    [Test]
+    public void ShouldRenderTheHookCatalogInAsciiAlone()
+    {
+        // The generated catalog defines functions, so a frame can land in it.
+        var rendered = HookCatalogRenderer.Render(_catalog);
+
+        Assert.That(rendered.Count(c => c > 127), Is.EqualTo(0));
+    }
+
+    [Test]
     public void ShouldAnchorEveryExtensionSiteZeroRegistrant()
     {
         // every shipped extension point proven against its own anchors like

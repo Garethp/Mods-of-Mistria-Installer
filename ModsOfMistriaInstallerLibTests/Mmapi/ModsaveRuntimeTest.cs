@@ -7,9 +7,10 @@ namespace ModsOfMistriaInstallerLibTests.Mmapi;
 // leaves a truncated file, which reads back as undefined, which is exactly what
 // a fresh save hands load_fn - so the mod's state resets and nothing says why.
 //
-// The load-bearing decision is the ordering: the .bak is written from the old
-// contents before each primary write, so a failed backup leaves the primary's
-// old good state and a failed primary leaves the previous state in .bak.
+// The load-bearing decision is the ordering. The .bak is written from the old
+// contents before each primary write, so a failed primary write leaves the
+// previous state in .bak. A failed backup is logged and the primary write
+// still goes ahead, so the save lands.
 //
 // Testable off-engine because _files.gml is a fake in-memory filesystem and
 // mmapi's file surface is late-bound engine names. That matters most for the
@@ -48,5 +49,24 @@ public class ModsaveRuntimeTest
         // mmapi_config_save/load get the same treatment, on the same shared
         // helpers.
         AssertBodyPasses("config_backup.gml");
+    }
+
+    [Test]
+    public void ShouldWriteTheOpeningLineWhateverTheLevel()
+    {
+        // The opening log line is written at the Info level whatever level
+        // the config file or a mod has set, and the level that was set stands
+        // after it.
+        AssertBodyPasses("banner_level.gml");
+    }
+
+    [Test]
+    public void ShouldReadABooleanSettingOrItsDefault()
+    {
+        // mmapi_config_bool gives a member that is a boolean, a false
+        // included, and the default for a missing key, a value of another
+        // type, or a container that is no struct. A setting from a parsed
+        // config file reads the same way.
+        AssertBodyPasses("config_bool.gml");
     }
 }

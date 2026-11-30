@@ -28,6 +28,8 @@ Mods talk to the game through **named hooks**, which are moments in game code MM
 | [Recipe Ingredients](RECIPE_INGREDIENTS.md) | Write recipe ingredients that accept any mix of items in plain fiddle data. |
 | [Renderables](RENDERABLES.md) | Attach a visual to an instance the way the engine does, with no draw code. |
 | [Debug](DEBUG.md) | The in-game debug agent. Using and setting watches, breakpoints, pause and step, and debugger-callable functions. |
+| [Console](CONSOLE.md) | The game's own debug console. Opening it, running it without the launch flag, the `mmapi` command for the agent's pause and step, reports, and switches, and publishing a mod's own commands. |
+| [Debug Bar And Window](DEBUG_WINDOW.md) | The debug agent's two in-game surfaces. The status bar's readout, and the window's tabs for watches, breakpoints, game state, registered functions, and the call stack of a break. |
 | [Troubleshooting](TROUBLESHOOTING.md) | Why a mod was skipped, a handler did not fire, or a game update broke it. |
 | [Glossary](GLOSSARY.md) | Plain-language definitions of the terms used throughout. |
 
@@ -56,7 +58,7 @@ A mod's code runs in three phases:
 
 ### Error Isolation
 
-Every callback MMAPI invokes is guarded. A throwing handler logs a rate-limited warning attributed to its mod, and the chain continues.
+Every callback MMAPI invokes is guarded. A throwing handler logs a rate-limited error attributed to its mod, and the chain continues.
 
 A throwing **filter** keeps the current value, a throwing **guard** counts as allow, and a throwing **event** or **override** handler is skipped. One broken mod does not take down another.
 

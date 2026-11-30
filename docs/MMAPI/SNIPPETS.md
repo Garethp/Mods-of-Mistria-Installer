@@ -37,8 +37,7 @@ something_happened = "Something happened!"
 ```
 
 ```toml
-# localization/l10n.meta.toml: Flat per-file entries ONLY (the umbrella
-# directory form crashes the engine at boot)
+# localization/l10n.meta.toml: one entry per string file
 [asset_properties]
 	[asset_properties.fiddle_renames]
 		"mods/my_mod/notifications" = ["*"]
@@ -57,8 +56,10 @@ For throwaway prototypes only, `create_notification(ANCHOR.wrap_for_local("raw t
 ## Teleport the Player
 
 ```gml
-if (instance_exists(obj_ari)) {
-    ari_teleport_to_room("town", 1097, 1323);   // room name, then pixel coordinates
+// The teleport takes a LocationId, so resolve the name first (undefined for an unknown one).
+var _location = try_string_to_location_id("town");
+if (_location != undefined && instance_exists(obj_ari)) {
+    ari_teleport_to_room(_location, 1097, 1323);   // location id, then pixel coordinates
 }
 ```
 

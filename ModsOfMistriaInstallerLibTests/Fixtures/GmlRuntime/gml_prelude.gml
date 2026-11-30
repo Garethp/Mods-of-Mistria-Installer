@@ -30,10 +30,9 @@ function deq(label, got, want) {
 // here does that constantly, so without this the noise would be the output.
 //
 // This is belt-and-braces rather than load-bearing: the console sink wraps
-// text_color_logging in a try/catch and falls back to a plain line, and that
-// catch genuinely works (it was believed inert under the guarded-call quirk,
-// which is false). Sinks stay off because the warnings are noise here, not
-// because the alternative is a crash.
+// text_color_logging in a try/catch and falls back to a plain line. Sinks stay
+// off because the warnings are noise here, not because the alternative is a
+// crash.
 //
 // A body that asserts on log output re-enables the file sink itself with
 // `mmapi_log_set_sinks(false, true)` - see dispatch_error_reporting.gml. Only

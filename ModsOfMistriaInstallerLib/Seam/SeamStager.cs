@@ -28,6 +28,12 @@ public static class SeamStager
 
     public const string InstallStampRel = "assets/gml/scripts/mmapi/mmapi_install_stamp.gml";
 
+    public const string InstanceNamesRel = "assets/gml/scripts/mmapi/mmapi_instance_names.gml";
+
+    public const string ModFoldersRel = "assets/gml/scripts/mmapi/mmapi_mod_folders.gml";
+
+    public const string ObjectParentsRel = "assets/gml/scripts/mmapi/mmapi_object_parents.gml";
+
     // The framework's destination prefix. The trailing slash is load-bearing:
     // the delivery, the gate's shared set, the export scan and the call-rewrite
     // exclusion all match it, and a mod whose namespace merely starts with

@@ -149,7 +149,7 @@ mmapi_register(my_mod_tick);
 
 The queue registration itself is not de-duplicated. Calling `mmapi_register(my_mod_tick)` twice creates two permanent records and runs the tick twice per frame, so keep it behind the registration latch. For mods that wrap engine instances, the every-frame re-run is deliberate. The engine rebuilds some instances mid-game (the clock on a new day, for example), and the next drain re-wraps them. Guard the wrap with a marker on whatever you wrap, and the re-run costs about nothing once installed.
 
-A throwing queued function warns rate-limited, attributed to its mod, and the drain continues to the next one. The framework sets the current mod around each call, so hook registrations made inside the function attribute to the mod that queued it.
+A throwing queued function logs a rate-limited error, attributed to its mod, and the drain continues to the next one. The framework sets the current mod around each call, so hook registrations made inside the function attribute to the mod that queued it.
 
 ## User-Facing Text (Localization)
 
@@ -161,7 +161,7 @@ Any text the player sees, such as notification toasts and injected UI strings, s
    something_happened = "Something happened!"
    ```
 
-2. **The file registers for localization**, so ship `localization/l10n.meta.toml` with a `fiddle_renames` entry per string file. **Flat per-file entries only**, since an umbrella directory form (`"mods/my_mod" = ["*"]`) crashes the engine at boot:
+2. **The file registers for localization**, so ship `localization/l10n.meta.toml` with a `fiddle_renames` entry per string file. An entry that names a folder, such as `"mods/my_mod" = ["*"]`, registers every file under that folder the same way. In both forms `*` covers the top-level strings of a file, and a string inside a table is not covered by it:
 
    ```toml
    [asset_properties]
@@ -205,30 +205,23 @@ if (is_struct(owner)) { }                             // wrong: false for a live
 if (is_struct(owner) || instance_exists(owner)) { }   // right
 ```
 
-### Use `global[$ "name"]`
+`instance_exists` throws a type error for a value that is neither a struct nor an instance, such as `undefined`, a number, or a text. Test for those first wherever the value can be one.
 
-Test lazily-created globals with the accessor.
+### A Dot Read of a Missing Field Throws
+
+Reading a field that is not there with a dot throws. The accessor gives `undefined` instead, so test a lazily-created global with it.
 
 ```gml
-if (variable_global_exists("__my_mod")) { } // wrong: not guaranteed on this runtime
+if (global.__my_mod != undefined) { } // wrong: throws while the global is not set
 if (global[$ "__my_mod"] != undefined) { } // right
 ```
 
-### `string_split` With an Absent Delimiter Returns `[]`
+### `save_json_file` Throws on Non-Plain Values
 
-The shipped engine returns an empty array when the delimiter never appears, not a one-element array.
-
-```gml
-var parts = string_split(text, "."); // [] when text contains no "."
-if (array_length(parts) == 0) { parts = [text]; } // right: treat the whole string as one token
-```
-
-### `save_json_file` Crashes on Non-Plain Values
-
-A method, an instance id, or a pointer anywhere in the data crashes the game inside the engine's serializer.
+A method, a pointer, or a number that is not finite anywhere in the data makes `save_json_file` throw. A throw that nothing catches takes the game down. A live instance does not throw, and is written as a text that does not read back as the instance.
 
 ```gml
-save_json_file(path, { fn: my_mod_tick }); // wrong: crashes in-engine
+save_json_file(path, { fn: my_mod_tick }); // wrong: throws
 save_json_file(path, { count: 3, name: "ok" }); // right: numbers, strings, bools, arrays, plain structs only
 ```
 

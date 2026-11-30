@@ -7,9 +7,6 @@
 //                         frame. One mod's throwing installer must not stop the
 //                         mods after it in the list from ever registering.
 //   mmapi_hotkeys_poll()  per-frame key polling, the same shape.
-//
-// Both took the __mmapi_guarded_call trampoline, so both are gates for removing
-// it.
 
 // keyboard_check_pressed is a game-only name. Stub it as a settable global so a
 // test can "press" a key. It is the only engine name this body needs.
@@ -18,10 +15,26 @@ function keyboard_check_pressed(vk) { return vk == global.__test_pressed_vk; }
 
 global.mci_log = "";
 
+// The file sink fills the per-mod buffer, which is where a failure's line is
+// read back from. Nothing is written off the engine.
+mmapi_log_set_sinks(false, true);
+
+// How many of a mod's buffered lines hold both texts.
+function mci_lines_with(mod_name, first, second) {
+    var lines = mmapi_log_buffer_lines(mod_name);
+    var found = 0;
+    for (var i = 0; i < array_length(lines); i++) {
+        if (string_pos(first, lines[i]) > 0 && string_pos(second, lines[i]) > 0) { found += 1; }
+    }
+    return found;
+}
+
 function mci_install_boom()  { throw "installer exploded"; }
 function mci_install_a()     { global.mci_log += "a"; }
 function mci_install_b()     { global.mci_log += "b"; }
-function mci_hotkey_boom()   { throw "hotkey exploded"; }
+// The line a function was called from, as a call stack gives it.
+function mci_called_from() { return __mmapi_debug_stack_rows(debug_get_callstack(), "")[1].line; }
+function mci_hotkey_boom()   { global.mci_boom_line = mci_called_from(); throw "hotkey exploded"; }
 function mci_hotkey_ok()     { global.mci_log += "k"; }
 
 // ── Installs: a throwing installer is isolated, the rest still install ──────
@@ -40,6 +53,21 @@ deq("  and every installer behind it still ran", global.mci_log, "ab");
 global.mci_log = "";
 mmapi_run_installs();
 deq("the next frame's install pass is unaffected", global.mci_log, "ab");
+deq("the installer's failure is logged once for the two passes, as an error",
+    mci_lines_with("bad_mod", "[ERROR] mmapi installer from bad_mod failed", "installer exploded"), 1);
+var mci_kinds = __mmapi_failure_counts();
+var mci_installs_seen = mci_kinds[$ "installer"];
+dcheck("  and counted, once for each pass at the least", mci_installs_seen >= 2);
+// The framework's own ticks are in the list too, and off the engine some of
+// them throw. So the thrower is counted by running it with nothing beside it.
+var mci_all_installs = global.__mmapi_installs;
+global.__mmapi_installs = [{ fn: mci_install_boom, mod_name: "bad_mod" }];
+mmapi_run_installs();
+global.__mmapi_installs = mci_all_installs;
+deq("a throwing installer is one installer failure", mci_kinds[$ "installer"], mci_installs_seen + 1);
+mci_installs_seen = mci_kinds[$ "installer"];
+deq("the first install pass wrote the framework's opening line, once",
+    mci_lines_with("mmapi", "[INFO ] MMAPI starting.", "starting"), 1);
 
 // ── Hotkeys: a throwing callback is isolated ────────────────────────────────
 global.mci_log = "";
@@ -54,6 +82,8 @@ deq("  and it did not run the other key's callback", global.mci_log, "");
 global.__test_pressed_vk = 113;      // press the good one
 mmapi_hotkeys_poll();
 deq("the other hotkey still fires after the thrower", global.mci_log, "k");
+deq("the hotkey's failure is logged as an error",
+    mci_lines_with("bad_mod", "[ERROR] mmapi hotkey ", "hotkey exploded"), 1);
 
 // Nothing pressed: no callback runs, and the poll is a no-op.
 global.mci_log = "";
@@ -88,6 +118,8 @@ deq("  and it did not run the other pad button's callback", global.mci_log, "");
 global.__test_pressed_pad = 32770;   // press the good one
 mmapi_hotkeys_poll();
 deq("the other pad hotkey still fires after the thrower", global.mci_log, "p");
+deq("the pad hotkey's failure is logged as an error",
+    mci_lines_with("bad_mod", "[ERROR] mmapi hotkey ", "pad hotkey exploded"), 1);
 
 // Keyboard and pad registries are independent: a keyboard press must not fire
 // pad callbacks, and vice versa.
@@ -140,9 +172,88 @@ global.__test_pressed_vk = 113;
 mmapi_hotkeys_poll();
 dcheck("a throwing chord callback did not propagate out of the poll", true);
 deq("  and it still consumed its trigger (the bare bind stayed quiet)", global.mci_log, "");
+deq("the chord's failure is logged as an error",
+    mci_lines_with("bad_mod", "[ERROR] mmapi hotkey ", "chord exploded"), 1);
+deq("the key, the pad button, and the chord are three hotkey failures", mci_kinds[$ "hotkey"], 3);
+deq("  and the installer's count has not moved", mci_kinds[$ "installer"], mci_installs_seen);
 
 // Modifier released: the same press edge reaches the bare bind again.
 global.__test_down_vk = -1;
 global.mci_log = "";
 mmapi_hotkeys_poll();
 deq("modifier released: the bare bind fires again", global.mci_log, "k");
+
+// With the debug agent's break on an error on, a throwing callback pauses the
+// game, as an error of the hotkey kind, and the poll still contains it.
+mmapi_debug_set_enabled(true);
+var mci_agent = __mmapi_debug_state();
+mci_agent.break_on_error = true;
+global.mci_log = "";
+global.__test_pressed_vk = 112;
+mmapi_hotkeys_poll();
+deq("with the break on an error on, a throwing hotkey callback pauses the agent", mci_agent.paused, true);
+deq("  as an error of the hotkey kind", mci_agent.active_break.error_kind, "hotkey");
+deq("  from the mod whose callback threw", mci_agent.active_break.mod_name, "bad_mod");
+dcheck("  with the message", string_pos("hotkey exploded", mci_agent.active_break.message) > 0);
+// The stack of the throw starts in the callback that threw, and the row under
+// it is the framework's, which called it. The callback took its own line just
+// ahead of its throw. The engine's line for a row can run a little ahead of
+// the true one, so the first row is held to be no earlier than that line, and
+// the framework's row, which is far up in the file, to be before it. The
+// stack read at the catch, which stands in when an error carries none, starts
+// in the framework.
+var mci_stack = mci_agent.active_break.stack;
+dcheck("  and the stack of the throw, the callback first with the framework's row under it",
+    is_array(mci_stack) && array_length(mci_stack) >= 2 && mci_stack[0].line >= global.mci_boom_line && mci_stack[1].line < global.mci_boom_line);
+global.__test_pressed_vk = 113;
+mmapi_hotkeys_poll();
+deq("a callback that works still runs with it on", global.mci_log, "k");
+
+// A callback's self is its registration's entry, since the poll calls it as a
+// field of that entry. That holds with the switch on as with it off, for a
+// key, a pad button, and a chord, and it is never the struct whose code ran
+// the poll.
+global.mci_selves = [];
+function mci_self_key()   { array_push(global.mci_selves, self); }
+function mci_self_pad()   { array_push(global.mci_selves, self); }
+function mci_self_chord() { array_push(global.mci_selves, self); }
+mmapi_hotkey_register(115, mci_self_key, { mod_name: "good_mod" });
+mmapi_hotkey_register_pad(32771, mci_self_pad, { mod_name: "good_mod" });
+mmapi_hotkey_register_binding(
+    { parts: [ { device: "kb", code: 17 }, { device: "kb", code: 116 } ] },
+    mci_self_chord, { mod_name: "good_mod" });
+var mci_site = {
+    press_each: function() {
+        global.__test_down_vk = -1;
+        global.__test_pressed_pad = -1;
+        global.__test_pressed_vk = 115;
+        mmapi_hotkeys_poll();
+        global.__test_pressed_vk = -1;
+        global.__test_pressed_pad = 32771;
+        mmapi_hotkeys_poll();
+        global.__test_pressed_pad = -1;
+        global.__test_down_vk = 17;
+        global.__test_pressed_vk = 116;
+        mmapi_hotkeys_poll();
+        global.__test_down_vk = -1;
+        global.__test_pressed_vk = -1;
+    },
+};
+mci_agent.break_on_error = false;
+mci_site.press_each();
+mci_agent.break_on_error = true;
+mci_site.press_each();
+deq("a key, a pad button, and a chord each ran with the switch off and with it on", array_length(global.mci_selves), 6);
+var mci_same_self = true;
+var mci_site_seen = false;
+for (var mci_s = 0; mci_s < 3; mci_s++) {
+    if (global.mci_selves[mci_s] != global.mci_selves[mci_s + 3]) { mci_same_self = false; }
+    if (global.mci_selves[mci_s] == mci_site || global.mci_selves[mci_s + 3] == mci_site) { mci_site_seen = true; }
+}
+dcheck("  each with the same self both times", mci_same_self);
+dcheck("  which is never the struct whose code ran the poll", mci_site_seen == false);
+global.__test_pressed_vk = -1;
+mci_agent.break_on_error = false;
+mci_agent.paused = false;
+mci_agent.active_break = undefined;
+mmapi_debug_set_enabled(false);

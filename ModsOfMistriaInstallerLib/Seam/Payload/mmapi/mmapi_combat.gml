@@ -89,13 +89,7 @@ function mmapi_deal_damage_player(amount, opts) {
     return mmapi_deal_damage(player, amount, opts);
 }
 
-// The real work, as an ordinary function taking its arguments. It was once a
-// zero-argument function fed by a reused global scratch struct, mirroring the
-// __mmapi_guarded_call trampoline, on the claim that a try/catch only catches
-// in a function invoked with zero arguments. That claim is false (see
-// mmapi.gml), so the trampoline and the scratch are gone. The result is now a
-// local, which also retires the old re-entrancy rule: a handler re-entering
-// mmapi_deal_damage would reset a shared scratch, but it cannot touch a local.
+// The real work.
 //
 // A malformed target (no .receiver field, so a throw on the dot read) is caught
 // by the public wrapper above, which warns rate-limited and returns undefined.
@@ -156,18 +150,14 @@ function __mmapi_deal_damage_impl(target, amount, opts) {
     tarball.can_hurt = false; // payload carrier: never collides, no grid ops
     tarball.__mmapi_injected = mod_name;
     // Player-side presentation opts ride the tarball fields the installed
-    // player.incoming_damage seam already reads. Presence is gated before the
-    // false test, because an absent field compares == false as true.
-    var show_popup = opts[$ "show_popup"];
-    var flinch = opts[$ "flinch"];
-    if (show_popup != undefined && show_popup == false) { tarball.__mmapi_player_show_damage_popup = false; }
-    if (flinch != undefined && flinch == false) { tarball.__mmapi_player_should_flinch = false; }
+    // player.incoming_damage seam already reads.
+    if (opts[$ "show_popup"] == false) { tarball.__mmapi_player_show_damage_popup = false; }
+    if (opts[$ "flinch"] == false) { tarball.__mmapi_player_should_flinch = false; }
 
     // The engine's own enqueue gate: target mask, enqueue-time iframes,
-    // DamageOnAttack damage-back. == undefined is checked first, as cheap
-    // defensiveness rather than necessity (see quirk 2 in mmapi.gml).
+    // DamageOnAttack damage-back. It answers true or false on every path.
     var accepted = receiver.damage(tarball);
-    if (accepted == undefined || accepted == false) {
+    if (accepted == false) {
         instance_destroy(tarball);
         return undefined;
     }

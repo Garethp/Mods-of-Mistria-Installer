@@ -2,7 +2,7 @@ namespace Garethp.ModsOfMistriaInstallerLib.Seam;
 
 // The generated mmapi_install_stamp.gml: the installer release that built the
 // archive, as one global. Readers use the accessor form, so a build without
-// the stamp sees undefined rather than a compile error.
+// the stamp sees undefined and does not throw.
 public static class InstallStampRenderer
 {
     public const string Global = "__mmapi_installer_version";

@@ -203,7 +203,7 @@ MMAPI catches exceptions around each call into a hook handler. An exception does
 | guard | Counts the failure as allow and continues. A crash never becomes an accidental veto. |
 | override | Treats the failure as a decline. The next override may still answer. |
 
-Each failure increments the owning mod's error count, visible through `mmapi_hook_stats()`. The warning is rate-limited per hook and mod. The first occurrence logs immediately, then one warning every 60 occurrences.
+Each failure increments the owning mod's error count, visible through `mmapi_hook_stats()`, and is logged as an error under that mod's name. The log line is rate-limited per hook and mod. The first occurrence logs immediately, then one line every 60 occurrences.
 
 ### Hot Hooks
 
@@ -236,7 +236,7 @@ Install the mod, launch the game, and trigger the documented moment. Then read:
 %LOCALAPPDATA%/FieldsOfMistria/mod_data/<mod>/logs/<mod>.log
 ```
 
-If the proof line is absent, read every `WARN` in the same file. The common causes are an unknown hook name, a kind mismatch, an exact duplicate, or an exception inside the handler. Unknown and mismatched registrations remain in the registry, while exact duplicates are skipped.
+If the proof line is absent, read every `WARN` and `ERROR` in the same file. The common causes are an unknown hook name, a kind mismatch, an exact duplicate, or an exception inside the handler. The exception is the one logged as an `ERROR`. Unknown and mismatched registrations remain in the registry, while exact duplicates are skipped.
 
 Also confirm that the mod was not skipped at install and that the hook's timing conditions really occurred. See [Troubleshooting](TROUBLESHOOTING.md#the-handler-never-runs) for the full preflight, or [Debug](DEBUG.md) for live watches.
 

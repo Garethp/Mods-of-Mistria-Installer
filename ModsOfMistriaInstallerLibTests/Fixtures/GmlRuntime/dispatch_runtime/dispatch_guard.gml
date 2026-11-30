@@ -1,12 +1,9 @@
 // Guard dispatch: false vetoes, everything else allows, and the first veto
 // short-circuits.
 //
-// The "returns nothing allows" case is quirk 2's exact target. mmapi_check_guards
-// tests `== undefined` before `== false`, and the note used to say that ordering
-// was load-bearing because the VM conflated the two. It does not, so the
-// ordering is cheap defensiveness now. The behaviour it protects is real
-// protocol, and that is what this file pins: if a guard that declines ever
-// starts reading as a veto, the game silently stops letting players do things.
+// A guard that returns nothing has declined, and declining allows. That is
+// protocol, and it is what this file pins. If a guard that declines ever starts
+// reading as a veto, the game silently stops letting players do things.
 
 function g_allow(ctx)   { return true; }
 function g_veto(ctx)    { return false; }
@@ -39,16 +36,11 @@ deq("a guard that returns nothing at all allows (declining is not vetoing)",
 mmapi_guard("g.number", g_number);
 deq("a non-zero number allows", mmapi_check_guards("g.number", undefined), true);
 
-// A zero does not veto, and these two cases are the ones with history. The veto
-// test used to be a bare `result == false`, which this dialect's numeric
-// coercion also makes true for 0 (typeof int64) and 0.0 (typeof number): the
-// types differ from bool, and the comparison did not care. A guard returning a
-// stray zero silently blocked the player, which is what this hook kind's
-// fail-open posture exists to prevent.
-//
-// These two assertions failed when this file was first written, against the
-// documented behaviour, and produced the fix. Both zero widths are pinned:
-// they are separate types, and an exclusion test has to name both.
+// A zero does not veto. `==` compares a boolean with a number as numbers, so a
+// bare `result == false` is true for 0 (typeof int64) and for 0.0 (typeof
+// number), and a guard returning a stray zero would block the player silently.
+// The dispatcher tests the type first. Both zero widths are pinned, since they
+// are separate types and a test that excludes one has to name both.
 mmapi_guard("g.zero", g_zero);
 deq("an int64 zero allows - only a real boolean false vetoes",
     mmapi_check_guards("g.zero", undefined), true);
@@ -57,19 +49,16 @@ mmapi_guard("g.fzero", g_fzero);
 deq("a float zero allows too (typeof 0.0 is `number`, not `int64`)",
     mmapi_check_guards("g.fzero", undefined), true);
 
-// A string never vetoed even before the fix: `"" == false` is false, so the
-// coercion was only ever numeric. Pinned so a future `==` change is loud.
+// A text never vetoes either, since it is not a boolean.
 mmapi_guard("g.empty", g_empty);
 deq("an empty string allows", mmapi_check_guards("g.empty", undefined), true);
 
-// The counterweight, which must never regress: a real false still vetoes. The
-// fix narrowed the veto test, and a narrowing one step too far would silently
-// disarm every guard in every mod. g.veto above covers the simple case; this
-// covers it behind an allowing guard, where a broken test would be quietest.
+// A real false vetoes behind an allowing guard too, where a veto test that
+// excluded too much would be quietest.
 function g_true_then_false_a(ctx) { return true; }
 mmapi_guard("g.stillvetoes", g_true_then_false_a);
 mmapi_guard("g.stillvetoes", g_veto);
-deq("a real false STILL vetoes after the narrowing",
+deq("a real false vetoes behind an allowing guard",
     mmapi_check_guards("g.stillvetoes", undefined), false);
 
 // Short-circuit: b vetoes, so c must never run.

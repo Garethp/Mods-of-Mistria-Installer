@@ -87,6 +87,16 @@ public static class GmlLayer
             plan.Added[SeamStager.InstallStampRel] =
                 Encoding.UTF8.GetBytes(InstallStampRenderer.Render(installerVersion));
 
+        //     Beside it, the names an instance variable could have, read out of
+        //     the engine's own GML, for the debug agent to try on an instance.
+        plan.Added[SeamStager.InstanceNamesRel] =
+            Encoding.UTF8.GetBytes(InstanceNamesRenderer.Render(InstanceNameCollector.Collect(pristine)));
+
+        //     And the objects that other objects sit under, read the same way,
+        //     for the agent's listing of the objects that have a live instance.
+        plan.Added[SeamStager.ObjectParentsRel] =
+            Encoding.UTF8.GetBytes(ObjectParentsRenderer.Render(ObjectParentCollector.Collect(pristine)));
+
         // 3b to 7, in rounds. A dropped mod's generated lines must disappear
         //    with it, so each round re-derives from the snapshot rather than
         //    unsplicing. The loop converges because generated text is independent
@@ -170,6 +180,11 @@ public static class GmlLayer
                 }
             }
 
+            // 6a. The script folders that hold a mod's code, for the mods still
+            //     in. It goes in before the gate so the gate compiles it, and it
+            //     is written again after the loop, since the gate can drop a mod.
+            plan.Added[SeamStager.ModFoldersRel] = RenderModFolders(survivors);
+
             // 7. The compile gate, against staged bytes materialised to a
             //    scratch dir. The shared set failing is a framework or catalog
             //    bug and throws. A single mod's failure excludes that mod.
@@ -181,6 +196,8 @@ public static class GmlLayer
             // would reach the same answer at the cost of another compile gate.
             if (registrations.Count == 0) break;
         }
+
+        plan.Added[SeamStager.ModFoldersRel] = RenderModFolders(survivors);
 
         foreach (var finding in plan.Findings) Logger.Log($"  ! {finding}");
 
@@ -195,6 +212,9 @@ public static class GmlLayer
         plan.Survivors.AddRange(survivors);
         return plan;
     }
+
+    private static byte[] RenderModFolders(IEnumerable<GmlModCode> mods) =>
+        Encoding.UTF8.GetBytes(ModFoldersRenderer.Render(mods.Select(mod => mod.Symbol)));
 
     private static void RunGate(ICompileGate gate, GmlLayerPlan plan,
         IReadOnlyDictionary<string, StagedFile> staged, List<GmlModCode> survivors)

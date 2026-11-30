@@ -20,7 +20,7 @@
 // the Game begin_step seam, so by the time an instance is reached its whole
 // create chain has finished.
 //
-//   "instance.created"   ctx → the instance
+//   "instance.created"   ctx -> the instance
 //
 // Each registration carries its own marker (minted in __mmapi_hook_register),
 // so two registrations watching overlapping objects, or one registered late,
@@ -65,9 +65,9 @@ function mmapi_instances_poll() {
         with (watched) {
             if (self[$ marker] != undefined) { continue; }
             self[$ marker] = true;
-            __mmapi_hook_fired("instance.created");
+            var traced = __mmapi_hook_fired("instance.created");
             try {
-                record.fn(self);
+                if (traced) { method_call(__mmapi_traced_fn1, [record, self]); } else { record.fn(self); }
             } catch (err) {
                 __mmapi_hook_handler_failed("instance.created", mod_name, err);
             }

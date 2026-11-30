@@ -1,7 +1,7 @@
 # momi-gml-check
 
 A small prebuilt binary that compile-checks GML files with the
-[Fabricator](https://github.com/kyren/fabricator) compiler, so MOMI can
+[Fabricator](https://github.com/NPC-Studio/fabricator) compiler, so MOMI can
 validate mod scripts at apply time without end users needing a Rust
 toolchain. It compiles only, nothing is executed.
 

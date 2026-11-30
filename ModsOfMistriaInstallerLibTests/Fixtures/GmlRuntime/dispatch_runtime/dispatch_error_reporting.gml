@@ -41,6 +41,10 @@ deq("the first failure logs immediately",
     er_count_lines(mmapi_log_buffer_lines("err_mod"), needle), 1);
 dcheck("  and the line carries the thrown value, not just the fact of a throw",
        er_count_lines(mmapi_log_buffer_lines("err_mod"), "filter exploded") > 0);
+// A mod's code that threw is an error, not a warning, so a log filtered to
+// errors still shows it.
+deq("  and it is logged at the error level",
+    er_count_lines(mmapi_log_buffer_lines("err_mod"), "[ERROR] " + needle), 1);
 
 // Failures 2..60 are suppressed.
 for (var i = 2; i <= 60; i++) {
@@ -65,3 +69,24 @@ dcheck("the innocent mod is charged nothing",
 
 // And the whole point: the downstream filter ran on every single dispatch.
 deq("the downstream filter ran on all 61 dispatches", global.er_runs, 61);
+
+// Every failure is also counted under its kind, throttled line or not.
+var er_kinds = __mmapi_failure_counts();
+deq("all 61 are counted as hook failures", er_kinds[$ "hook"], 61);
+var er_tally = __mmapi_errors();
+deq("  and in the total", er_tally.total, 61);
+deq("  under the mod whose handler threw", er_tally.mods[$ "err_mod"].total, 61);
+deq("  by kind", er_tally.mods[$ "err_mod"][$ "hook"], 61);
+dcheck("  with nothing against the innocent mod", er_tally.mods[$ "good_mod"] == undefined);
+deq("  and no call by path", er_tally.path_calls, 0);
+
+// The two rate-limited forms share the rate and differ only in the level.
+deq("the warning form returns the occurrence count", mmapi_warn_rate_limited("er:warn", "er_levels", "a repeated warning"), 1);
+deq("the error form returns the occurrence count", mmapi_error_rate_limited("er:error", "er_levels", "a repeated error"), 1);
+deq("  and counts the next one", mmapi_error_rate_limited("er:error", "er_levels", "a repeated error"), 2);
+deq("the warning form logs a warning", er_count_lines(mmapi_log_buffer_lines("er_levels"), "[WARN ] a repeated warning"), 1);
+deq("the error form logs an error, once for the first two", er_count_lines(mmapi_log_buffer_lines("er_levels"), "[ERROR] a repeated error"), 1);
+for (var e = 3; e <= 61; e++) { mmapi_error_rate_limited("er:error", "er_levels", "a repeated error"); }
+deq("  and again on the 61st", er_count_lines(mmapi_log_buffer_lines("er_levels"), "[ERROR] a repeated error"), 2);
+deq("the two forms count no failure of any kind by themselves", er_kinds[$ "hook"], 61);
+deq("  so the hook kind is still the only one", array_length(struct_get_names(er_kinds)), 1);

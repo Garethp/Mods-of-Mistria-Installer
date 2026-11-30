@@ -1,7 +1,7 @@
-// The last-good copy for mod configs. Same failure, same fix and same shared
-// helpers as the save sidecars: a corrupt config used to silently become {},
-// which reads to a mod as every setting being back to default, with nothing
-// said.
+// The last-good copy for mod configs. It guards against the same failure as
+// the copy for the save sidecars, with the same shared helpers. A corrupt
+// config with no copy to recover reads as {}, which is to a mod every setting
+// back at its default, with nothing said.
 
 test_fs_reset();
 mmapi_log_set_sinks(false, true);
@@ -20,8 +20,9 @@ deq("the config advanced", mmapi_config_load("cfg_test").volume, 9);
 deq("the .bak holds the PREVIOUS config", try_read_json_file(backup, undefined, false).volume, 5);
 
 // ── A corrupt config recovers from .bak instead of resetting to {} ──────────
-// mmapi_config_load used to return {} here and every mmapi_config_get fell
-// through to its default, so a player's settings quietly reverted.
+// Without the copy mmapi_config_load returns {} here and every
+// mmapi_config_get falls through to its default, so a player's settings
+// quietly revert.
 test_fs_corrupt(path);
 var cfg = mmapi_config_load("cfg_test");
 dcheck("the corrupt config did not read as an empty struct", cfg[$ "volume"] != undefined);
@@ -41,7 +42,7 @@ var fresh = mmapi_config_load("cfg_test");
 dcheck("an absent config is an empty struct", fresh[$ "volume"] == undefined);
 
 // ── A corrupt config with no .bak still degrades to {} and warns ────────────
-// The old behaviour, still correct when there is nothing to recover.
+// With nothing to recover, an empty config and a warning are the right answer.
 test_fs_reset();
 mmapi_config_save("cfg_test", { volume: 3 });
 test_fs_corrupt(path);

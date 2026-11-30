@@ -55,6 +55,9 @@ public class GmlCompileGateTest
             .ToList();
         targets.Add(Write("mmapi_hook_catalog.gml", HookCatalogRenderer.Render(catalog)));
         targets.Add(Write("mmapi_install_stamp.gml", InstallStampRenderer.Render("0.0.0")));
+        targets.Add(Write("mmapi_instance_names.gml", InstanceNamesRenderer.Render(["hit_points", "x", "y"])));
+        targets.Add(Write("mmapi_object_parents.gml", ObjectParentsRenderer.Render(["par_NPC", "par_monster"])));
+        targets.Add(Write("mmapi_mod_folders.gml", ModFoldersRenderer.Render(["otherauthor_stump", "someauthor_warp_kit"])));
 
         Assert.DoesNotThrow(() => gate.RunFiles(targets));
     }

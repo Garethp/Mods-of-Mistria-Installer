@@ -85,6 +85,22 @@ public class GmlModCollectorTest
     }
 
     [Test]
+    public void ShouldKeepOnlyLettersDigitsUnderscoresAndDotsInAFolderModsId()
+    {
+        // The id is the author and the name in lower case, with a space turned
+        // into an underscore and every other mark dropped. The script folder
+        // is named from it, so no folder name carries a quote, a backslash, or
+        // a capital letter.
+        var mod = ModWithManifest(
+            """{"name": "Odd \"Mod\" \\ One", "version": "1", "author": "Some Author", "minInstallerVersion": "0.12"}""");
+
+        var code = GmlModCollector.Collect(mod);
+
+        Assert.That(code!.Id, Is.EqualTo("some_author.odd_mod__one"));
+        Assert.That(code.Symbol, Is.EqualTo("some_author_odd_mod__one"));
+    }
+
+    [Test]
     public void ShouldReadRequiredHooksFromTheManifest()
     {
         var mod = ModWithManifest(
