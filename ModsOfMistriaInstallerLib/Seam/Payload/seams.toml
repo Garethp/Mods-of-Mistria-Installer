@@ -51,7 +51,7 @@ version = 2
 [counts]
 hooks = 144
 seams = 162
-engine_fixes = 42
+engine_fixes = 49
 call_rewrites = 1
 extensions = 1
 
@@ -4963,7 +4963,12 @@ marker  = "mmapi_save_pet_items_tolerance"
 # GML uses no tolerant converter for blueprints, so resolution is a
 # Blueprint.LEN scan over blueprint_to_string, the same reflection the
 # serializer uses. Vanilla names always match, which keeps an intact install
-# identical.
+# identical. A turn-in box holds the materials already turned in, so the
+# skipped node's inventory is parked through the framework helper the
+# retention group below uses, and the materials are left on the
+# floor at the box's position. The engine does the same when a blueprint is
+# removed, since erase_object_node empties a storage node it erases. The
+# helper gives no item for the node itself, as the engine gives none.
 [[engine_fix]]
 name    = "save_load_blueprint_node_tolerance"
 file    = "gml/scripts/GameplaySystems/Data/Grid/__GridGeneral/Grid.gml"
@@ -4998,6 +5003,10 @@ replace = '''
                 }
                 if (__mmapi_bp == undefined) {
                     warn("MMAPI: save carried a construction node for unknown blueprint '{}' - node dropped", __mmapi_bp_name);
+                    var __mmapi_bp_parked = __mmapi_save_park_entry(self, obj, inventories);
+                    if (__mmapi_bp_parked > 0) {
+                        warn("MMAPI: save carried {} item stacks in a construction node for unknown blueprint '{}' - left on the floor at its position", __mmapi_bp_parked, __mmapi_bp_name);
+                    }
                     continue;
                 }
             }'''
@@ -5251,7 +5260,12 @@ marker  = "mmapi_save_npc_location_fallback"
 # object loader's own unknown name skip. The scan covers every location rather
 # than only the farm, because a mod may let buildings stand elsewhere, and it
 # runs only when an interior is dropped. Empty stalls are JSON nulls, so the
-# test uses is_nullish, as the stable's own deserializer does.
+# test uses is_nullish, as the stable's own deserializer does. The scan also
+# records the owner's location and top left cell on the interior's file,
+# because save_load_dropped_interior_retention lands what the interior held at
+# that cell and the owner's entry is gone by then. The file is the parsed
+# save, which is discarded after the load, so the record never reaches a
+# save.
 [[engine_fix]]
 name    = "save_load_dyn_grid_tolerance"
 file    = "gml/scripts/GameplaySystems/Cycle/LoadGame.gml"
@@ -5271,6 +5285,11 @@ replace = '''
                     var __mmapi_obj = __mmapi_owner_file.object_list[__mmapi_oi];
                     if (__mmapi_obj[$ "dyn_index"] != i) {
                         continue;
+                    }
+                    if (__mmapi_gk < LocationId.LEN) {
+                        grid_file.__mmapi_owner_grid = __mmapi_gk;
+                        grid_file.__mmapi_owner_x = __mmapi_obj.top_left_x;
+                        grid_file.__mmapi_owner_y = __mmapi_obj.top_left_y;
                     }
                     var __mmapi_stable = __mmapi_obj[$ "stable"];
                     var __mmapi_housed = false;
@@ -5318,24 +5337,33 @@ marker  = "mmapi_save_grid_file_guard"
 # floor because the inventory was full, so losing them can block a quest. The
 # engine's own answer to stranded floor items is a lost items list in a
 # vanilla grid. The MagicKey softlock repair above pushes into the home's list,
-# and a demolished building's list is restored on the farm. This gathers the
-# orphaned lists before the engine's dynamic loop, pushes their entries into
-# Town's list in a four wide spread one tile apart starting at cell 121, 262,
-# just below the Lost and Found box's collision region (cells 119 to 122 by
-# 258 to 259 in obj_lost_and_found), and names each source in the log. The
-# items restore as floor items when Ari enters Town, and the Monday sweep
-# already collects Town's lost items into the box. The dynamic test needs no
-# flag from the dyn grid fix, because the saver writes a dynamic list only for
-# an interior it saved, so a list beside an empty slot can only come from a
-# dropped interior. The engine's own loop then finds the moved lists gone or
-# skips the empty slot as before. Nothing is written to the save.
+# and a demolished building's list is restored at the building's plot. This
+# does the same for a dropped interior. save_load_dyn_grid_tolerance records
+# the location and top left cell of the building that owned the interior, and
+# the interior's list lands at the center of that cell, in that building's
+# room. A list with no such place to go is gathered instead, which is a list
+# under an unknown location and the list of an interior no building owns.
+# The gathered entries are pushed into Town's list in a four wide spread one
+# tile apart, at the centers of the cells from cell 121, 262, just below the
+# Lost and Found box's collision region (cells 119 to 122 by 258 to 259 in
+# obj_lost_and_found). The framework helper for a dropped interior parks on
+# the same cells.
+# Each source is named in the log. The items restore as floor items when Ari
+# enters the room, and the Monday sweep already collects Town's lost items
+# into the box. The dynamic test needs no flag from the dyn grid fix, because
+# the saver writes a dynamic list only for an interior it saved, so a list
+# beside an empty slot can only come from a dropped interior. The saver writes
+# an empty list for an interior with nothing on its floor, and an empty list
+# is passed over without a line. The engine's own loop then finds the moved
+# lists gone or skips the empty slot as before. Nothing is written to the
+# save.
 [[engine_fix]]
 name    = "save_load_lost_items_relocate"
 file    = "gml/scripts/GameplaySystems/Cycle/LoadGame.gml"
 anchor  = '''
         for (var i = 0; i < array_length(lost_item_per_location.dynamic_lost_items); i++) {'''
 replace = '''
-        var __mmapi_orphan_lists = []; // mmapi_save_lost_items_relocate
+        var __mmapi_gathered_lists = []; // mmapi_save_lost_items_relocate
         var __mmapi_lost_keys = struct_get_names(lost_item_per_location);
         for (var __mmapi_lk = 0; __mmapi_lk < array_length(__mmapi_lost_keys); __mmapi_lk++) {
             var __mmapi_lost_key = __mmapi_lost_keys[__mmapi_lk];
@@ -5343,29 +5371,260 @@ replace = '''
                 && try_string_to_location_id(__mmapi_lost_key) == undefined
                 && !is_nullish(lost_item_per_location[$ __mmapi_lost_key])) {
                 warn("MMAPI: save carried lost items in unknown location '{}' - moved to Town", __mmapi_lost_key);
-                array_push(__mmapi_orphan_lists, lost_item_per_location[$ __mmapi_lost_key]);
+                array_push(__mmapi_gathered_lists, lost_item_per_location[$ __mmapi_lost_key]);
             }
         }
         for (var __mmapi_ld = 0; __mmapi_ld < array_length(lost_item_per_location.dynamic_lost_items); __mmapi_ld++) {
-            if (DYNAMIC_GRIDS.get(__mmapi_ld) == undefined && !is_nullish(lost_item_per_location.dynamic_lost_items[__mmapi_ld])) {
-                warn("MMAPI: save carried lost items in dropped building interior {} - moved to Town", __mmapi_ld);
-                array_push(__mmapi_orphan_lists, lost_item_per_location.dynamic_lost_items[__mmapi_ld]);
+            if (DYNAMIC_GRIDS.get(__mmapi_ld) == undefined
+                && !is_nullish(lost_item_per_location.dynamic_lost_items[__mmapi_ld])
+                && array_length(lost_item_per_location.dynamic_lost_items[__mmapi_ld]) > 0) {
+                var __mmapi_ld_file = __mmapi_ld < array_length(files.dyn_grids) ? files.dyn_grids[__mmapi_ld] : undefined;
+                var __mmapi_ld_room = __mmapi_save_interior_owner_room(__mmapi_ld_file);
+                if (__mmapi_ld_room == undefined) {
+                    warn("MMAPI: save carried lost items in dropped building interior {}, which no building owns - moved to Town", __mmapi_ld);
+                    array_push(__mmapi_gathered_lists, lost_item_per_location.dynamic_lost_items[__mmapi_ld]);
+                } else {
+                    warn("MMAPI: save carried lost items in dropped building interior {} - left on the floor at its building's position", __mmapi_ld);
+                    var __mmapi_ld_entries = deserialize_lost_items(lost_item_per_location.dynamic_lost_items[__mmapi_ld]);
+                    for (var __mmapi_ld_e = 0; __mmapi_ld_e < __mmapi_ld_entries.count(); __mmapi_ld_e++) {
+                        var __mmapi_ld_entry = __mmapi_ld_entries.get(__mmapi_ld_e);
+                        __mmapi_ld_entry.x = __mmapi_ld_file.__mmapi_owner_x * 8 + 4;
+                        __mmapi_ld_entry.y = __mmapi_ld_file.__mmapi_owner_y * 8 + 4;
+                        __mmapi_ld_room.lost_items.push(__mmapi_ld_entry);
+                    }
+                }
             }
         }
         var __mmapi_town_lost = GRIDS[LocationId.Town].lost_items;
         var __mmapi_moved = 0;
-        for (var __mmapi_lo = 0; __mmapi_lo < array_length(__mmapi_orphan_lists); __mmapi_lo++) {
-            var __mmapi_entries = deserialize_lost_items(__mmapi_orphan_lists[__mmapi_lo]);
+        for (var __mmapi_lo = 0; __mmapi_lo < array_length(__mmapi_gathered_lists); __mmapi_lo++) {
+            var __mmapi_entries = deserialize_lost_items(__mmapi_gathered_lists[__mmapi_lo]);
             for (var __mmapi_le = 0; __mmapi_le < __mmapi_entries.count(); __mmapi_le++) {
                 var __mmapi_entry = __mmapi_entries.get(__mmapi_le);
-                __mmapi_entry.x = 968 + (__mmapi_moved mod 4) * 8;
-                __mmapi_entry.y = 2096 + (__mmapi_moved div 4) * 8;
+                __mmapi_entry.x = 972 + (__mmapi_moved mod 4) * 8;
+                __mmapi_entry.y = 2100 + (__mmapi_moved div 4) * 8;
                 __mmapi_town_lost.push(__mmapi_entry);
                 __mmapi_moved += 1;
             }
         }
         for (var i = 0; i < array_length(lost_item_per_location.dynamic_lost_items); i++) {'''
 marker  = "mmapi_save_lost_items_relocate"
+
+# Retention group. Grid.load turns every saved inventory into a live Inventory
+# before load_objects runs, and load_objects hands each one to the node whose
+# saved entry names it. load_objects leaves an inventory held by nothing in
+# each of the cases below, and the saver writes only the inventories of placed
+# nodes, so the next save forgets what it held. An unknown object name is
+# skipped. A known object that fails to place is skipped. A piece of furniture
+# whose prototype has neither a chest nor a factory is placed, and its
+# inventory key is ignored with no log line. A piece of furniture whose
+# prototype has no grid on top of it is placed, and the furniture saved on top
+# of it is never read, with no log line. A chest whose saved inventory is
+# larger than its prototype throws on the size assert, which aborts the load.
+# Object prototypes are fiddle content, so mods can mint object names, and a
+# mod can also give storage or a tabletop to an object it does not own, or
+# change a chest's size or footprint. Removing such a mod reaches every one of
+# these cases.
+#
+# The engine's own rule for a storage node that goes away while Ari is
+# elsewhere is in erase_object_node, which pushes one entry for each filled
+# slot onto the lost_items of the node's grid. The fixes below apply that rule
+# through the framework's helpers in mmapi_save_load.gml, and so does the skip
+# save_load_blueprint_node_tolerance adds above. A skipped entry also takes the
+# furniture on top of it, which is saved inside the entry and loaded only
+# through the node. The engine's rule for furniture that loses the floor under
+# it is poof_furniture_to_items, which turns each piece into the item it is
+# placed from and gives back the essence a machine holds. The helpers apply it
+# to a skipped entry and to everything saved inside it. A saved entry carries
+# its top left cell and no footprint, so the items land at the center of that
+# cell, in the object's own room, and a cell outside the room is moved inside
+# it. load_game assigns a grid's lost_items from the save after the grid has
+# loaded, so the helpers park the entries on the grid, and the last fix of the
+# group moves them once the saved lists are in place. The entries are ordinary
+# lost items, which the engine saves as it saves any other.
+#
+# The furniture on top of a skipped entry, and the file of a dropped interior,
+# were never read by the load before. The engine's item reader throws on a name
+# it does not know, and a throw inside load_game returns the save to the title,
+# so the helpers read each such slot inside a try and drop one that cannot be
+# read with a log line. On an intact install the engine is expected to skip no
+# entry, and every saved inventory and tabletop is taken and fits, so no arm
+# runs and nothing is parked.
+
+# An unknown object name is skipped with the engine's own error line. Before
+# the skip, the entry's inventory is parked, and so is everything in its
+# sub_grid_blob. The blob holds the furniture on top of the object, such as a
+# chest on a table, and it is loaded only through the node, so a skipped table
+# takes its chest with it. Each piece in the blob is parked as the item
+# it is placed from, with what it stored. The unknown object itself has no
+# item to give. This entry depends on
+# save_load_blueprint_node_tolerance, an earlier fix in the same file. Its
+# anchor is pristine text that the earlier replace re-emits verbatim, so the
+# anchor matches exactly once against both the pristine and the staged file.
+[[engine_fix]]
+name    = "save_load_unknown_object_retention"
+file    = "gml/scripts/GameplaySystems/Data/Grid/__GridGeneral/Grid.gml"
+anchor  = '''
+                    error("Unexpected object name: `{}`. ignoring...", obj.object_id);
+                    continue;'''
+replace = '''
+                    error("Unexpected object name: `{}`. ignoring...", obj.object_id);
+                    var __mmapi_unknown_parked = __mmapi_save_park_entry(self, obj, inventories); // mmapi_save_unknown_object_retention
+                    if (__mmapi_unknown_parked > 0) {
+                        warn("MMAPI: save carried unknown object '{}' - {} item stacks from it left on the floor at its position", obj.object_id, __mmapi_unknown_parked);
+                    }
+                    continue;'''
+marker  = "mmapi_save_unknown_object_retention"
+depends_on = ["save_load_blueprint_node_tolerance"]
+
+# A known object whose placement fails is skipped the same way, after the
+# engine's failed to make line. A changed footprint or a changed room can make
+# a saved position invalid. The entry's inventory and its blob are parked as
+# they are for an unknown object, and the object is parked as the item it is
+# placed from when it is furniture.
+[[engine_fix]]
+name    = "save_load_unplaced_object_retention"
+file    = "gml/scripts/GameplaySystems/Data/Grid/__GridGeneral/Grid.gml"
+anchor  = '''
+                    error("failed to make {ObjectId} @ {}x{}", object_id, obj.top_left_x, obj.top_left_y);
+                }
+                continue;'''
+replace = '''
+                    error("failed to make {ObjectId} @ {}x{}", object_id, obj.top_left_x, obj.top_left_y);
+                }
+                var __mmapi_unplaced_parked = __mmapi_save_park_entry(self, obj, inventories); // mmapi_save_unplaced_object_retention
+                if (__mmapi_unplaced_parked > 0) {
+                    warn("MMAPI: save carried '{}', which could not be placed - {} item stacks from it left on the floor at its position", obj.object_id, __mmapi_unplaced_parked);
+                }
+                continue;'''
+marker  = "mmapi_save_unplaced_object_retention"
+
+# The furniture branch takes a saved inventory only for a prototype with a
+# factory or a chest, and for the auto feeder. Any other furniture is placed
+# and its inventory key is ignored, with no log line. The test compares the
+# node's inventory with the saved one by identity, so it holds for every taker
+# the branch has without naming one.
+[[engine_fix]]
+name    = "save_load_former_storage_retention"
+file    = "gml/scripts/GameplaySystems/Data/Grid/__GridGeneral/Grid.gml"
+anchor  = '''
+                if object_id == ObjectId.AutoFeeder {
+                    node.inventory = inventories[obj.inventory];
+                }'''
+replace = '''
+                if object_id == ObjectId.AutoFeeder {
+                    node.inventory = inventories[obj.inventory];
+                }
+                if (is_array(inventories) && !is_nullish(obj[$ "inventory"]) && node[$ "inventory"] != inventories[obj.inventory]) { // mmapi_save_former_storage_retention
+                    var __mmapi_former_parked = __mmapi_save_park_slots(self, obj.top_left_x, obj.top_left_y, inventories[obj.inventory], 0);
+                    if (__mmapi_former_parked > 0) {
+                        warn("MMAPI: save carried {} item stacks in '{}', which no longer stores items - left on the floor at its position", __mmapi_former_parked, obj.object_id);
+                    }
+                }'''
+marker  = "mmapi_save_former_storage_retention"
+
+# The furniture branch reads a saved sub_grid_blob only into the grid on top of
+# the placed node. A prototype's child_grid is what gives a piece that grid,
+# and it is fiddle content, so a mod can give a tabletop to furniture it does
+# not own. With the mod removed the piece is placed with no grid on top of it,
+# and the furniture saved on top of it is never read, with no log line. Every
+# entry in the blob is parked as a skipped entry is, at the cell of the piece,
+# which is still there.
+[[engine_fix]]
+name    = "save_load_former_tabletop_retention"
+file    = "gml/scripts/GameplaySystems/Data/Grid/__GridGeneral/Grid.gml"
+anchor  = '''
+                    if node != undefined &&  node.child_grid != undefined && obj[$ "sub_grid_blob"] != undefined {
+                        node.child_grid.load(obj.sub_grid_blob);
+                    }'''
+replace = '''
+                    if node != undefined &&  node.child_grid != undefined && obj[$ "sub_grid_blob"] != undefined {
+                        node.child_grid.load(obj.sub_grid_blob);
+                    }
+                    if (is_array(inventories) && node != undefined && node.child_grid == undefined && !is_nullish(obj[$ "sub_grid_blob"])) { // mmapi_save_former_tabletop_retention
+                        var __mmapi_tabletop_parked = __mmapi_save_park_tabletop(self, obj.top_left_x, obj.top_left_y, obj.sub_grid_blob);
+                        if (__mmapi_tabletop_parked > 0) {
+                            warn("MMAPI: save carried {} item stacks on top of '{}', which no longer has a tabletop - left on the floor at its position", __mmapi_tabletop_parked, obj.object_id);
+                        }
+                    }'''
+marker  = "mmapi_save_former_tabletop_retention"
+
+# The chest branch asserts that the saved inventory is no larger than the
+# prototype's inventory_size and then resizes to it. A failing assert throws,
+# and the game answers a throw from load_game by returning to the title, so a
+# save that holds a chest larger than its prototype does not load. The guard
+# parks the filled slots past the prototype's size and resizes first. The
+# engine's assert and resize follow unchanged, and the assert then passes.
+[[engine_fix]]
+name    = "save_load_chest_size_tolerance"
+file    = "gml/scripts/GameplaySystems/Data/Grid/__GridGeneral/Grid.gml"
+anchor  = '''
+                    assert(node.inventory.size() <= node.prototype.interaction_chest.inventory_size);
+                    node.inventory.resize(node.prototype.interaction_chest.inventory_size);'''
+replace = '''
+                    if (node.inventory.size() > node.prototype.interaction_chest.inventory_size) { // mmapi_save_chest_size_tolerance
+                        var __mmapi_extra_parked = __mmapi_save_park_slots(self, obj.top_left_x, obj.top_left_y, node.inventory, node.prototype.interaction_chest.inventory_size);
+                        if (__mmapi_extra_parked > 0) {
+                            warn("MMAPI: save carried {} item stacks past the {} slots of '{}' - left on the floor at its position", __mmapi_extra_parked, node.prototype.interaction_chest.inventory_size, obj.object_id);
+                        }
+                        node.inventory.resize(node.prototype.interaction_chest.inventory_size);
+                    }
+                    assert(node.inventory.size() <= node.prototype.interaction_chest.inventory_size);
+                    node.inventory.resize(node.prototype.interaction_chest.inventory_size);'''
+marker  = "mmapi_save_chest_size_tolerance"
+
+# A building interior in an unknown location is dropped whole by
+# save_load_dyn_grid_tolerance, and its file is never loaded, so the chests and
+# furniture placed in it are in the same position as a skipped entry. The
+# engine's own answer when an interior goes away is obj_farm_plate's
+# demolition, which drops what the interior held at the building's plot. What
+# it drops depends on the kind of building. For a stable it drops what the
+# chests and the auto feeder hold, and returns the auto feeder and the ocarina
+# statue with its essence. For a greenhouse or a mini museum it returns every
+# piece of furniture as its item through poof_furniture_to_items. A dropped
+# interior's kind went with its room, so the helper applies the furniture rule
+# to every dropped interior, with what every object in the file carried. The
+# entries land at the cell the dyn grid fix recorded for the building that
+# owned the interior, in that building's room. An interior with no owner in any
+# location file has no such cell, and what it carried is parked on the Town
+# grid, in the row just below the Lost and Found box that
+# save_load_lost_items_relocate starts from. A slot is taken as dropped when
+# the save holds its file and DYNAMIC_GRIDS holds no grid for it. That needs no
+# signal from the dyn grid fix, because a demolished building leaves no file.
+# The edit sits after the location grids are built, since the helper parks on
+# one of them, and ahead of the companion below, which lands what it parks.
+[[engine_fix]]
+name    = "save_load_dropped_interior_retention"
+file    = "gml/scripts/GameplaySystems/Cycle/LoadGame.gml"
+anchor  = '''
+    GRID = GRIDS[gm_room_to_location_id(room())];'''
+replace = '''
+    GRID = GRIDS[gm_room_to_location_id(room())];
+    for (var __mmapi_di = 0; __mmapi_di < files.gamedata.dynamic_grid_count; __mmapi_di++) { // mmapi_save_dropped_interior_retention
+        var __mmapi_di_parked = __mmapi_save_park_dropped_interior(files.dyn_grids[__mmapi_di], DYNAMIC_GRIDS.get(__mmapi_di));
+        if (__mmapi_di_parked > 0) {
+            if (__mmapi_save_interior_owner_room(files.dyn_grids[__mmapi_di]) == undefined) {
+                warn("MMAPI: save carried {} item stacks in dropped building interior {}, which no building owns - moved to Town", __mmapi_di_parked, __mmapi_di);
+            } else {
+                warn("MMAPI: save carried {} item stacks in dropped building interior {} - left on the floor at its building's position", __mmapi_di_parked, __mmapi_di);
+            }
+        }
+    }'''
+marker  = "mmapi_save_dropped_interior_retention"
+
+# The companion of every fix that parks. It moves every parked entry onto its
+# grid's lost_items, ahead of the trace that closes the grid load. By then the
+# saved lost item lists are in place and the dynamic grids are loaded. The
+# entries restore as floor items when Ari next enters the room.
+[[engine_fix]]
+name    = "save_load_retention_spill"
+file    = "gml/scripts/GameplaySystems/Cycle/LoadGame.gml"
+anchor  = '''
+    trace("Loaded grids in {s}.", get_timer() - grid_time);'''
+replace = '''
+    __mmapi_save_spill_parked_stacks(); // mmapi_save_retention_spill
+    trace("Loaded grids in {s}.", get_timer() - grid_time);'''
+marker  = "mmapi_save_retention_spill"
 
 # EodMenu.init() fades the screen out, and its callback spawns the receipt and
 # the two buttons, then queues an intro chain that fades the screen back in two
