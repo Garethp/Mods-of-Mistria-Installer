@@ -350,10 +350,10 @@ public class GmlLayerTest
     {
         var plan = Stage();
 
-        // 13 = the 12 framework files + the extension vacancy query
+        // 14 = the 13 framework files + the extension vacancy query
         // (mmapi_ext_vacant.gml)
         var sources = PayloadResolver.MmapiSources();
-        Assert.That(sources, Has.Count.EqualTo(13));
+        Assert.That(sources, Has.Count.EqualTo(14));
 
         var delivered = plan.Added
             .Where(e => e.Key.StartsWith(SeamStager.MmapiTreePrefix, StringComparison.Ordinal))
