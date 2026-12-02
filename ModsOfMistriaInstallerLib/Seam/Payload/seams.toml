@@ -49,8 +49,8 @@ version = 2
 # hook surface. Keep them in step when adding or removing entries; the
 # shipped-catalog test also holds the docs' count sentences to these numbers.
 [counts]
-hooks = 144
-seams = 162
+hooks = 145
+seams = 163
 engine_fixes = 49
 call_rewrites = 1
 extensions = 1
@@ -788,6 +788,11 @@ doc  = "Fires inside the Jump Attack perk's landing test, once per corner of the
 name = "player.sword_swing_guard"
 kind = "guard"
 doc  = "Fires inside the player FSM's Sword state at the top of next_swing(), before each swing of a combo starts and before its animation, sound, or hitbox exist. It fires for all three swings of a combo, the first from the state's start() and the second and third from its step() on buffered input. ctx is { owner, sword, combo }, with owner the player instance, sword the LiveItem being swung, and combo the index of the swing about to start (0, 1, or 2). Return false to veto the swing. The site then returns from next_swing() before the combo count advances, so the swing never starts, and it clears the state's input buffer and the flag that admits the next swing, so the veto ends the combo. Every other return allows. After a vetoed swing 1 or 2 the swing in progress plays out, the state accepts no further swing and no early exit on a direction press, and it exits to the Default state when that animation completes. After a vetoed swing 0 the site queues the exit to the Default state itself, so the state leaves at the next tick with no swing having started. The state's stop() runs at that exit and removes the sword attachment. A handler that wants the player somewhere other than Default calls change_state on owner.fsm before it returns false. The site leaves that change in place, and the engine applies it at the next tick. The engine calls next_swing() once more when input is still buffered after the third swing. That call starts no swing and never reaches the guard. The first swing is also subject to items.use_guard, which fires at the press, and a veto there keeps the Sword state from starting at all."
+
+[[hook]]
+name = "player.footstep"
+kind = "event"
+doc  = "Fires inside try_play_footstep_at_position() for every footstep of the player, right after the engine resolves the footstep kind at that position and before it plays the footstep's sound or spawns its particle. ctx is { owner, x, y, running, mount_cycle, landing, footstep_kind }: owner is the player instance, x and y are the room position of the footstep, running is whether the engine plays the running variant of the footstep, mount_cycle is a MountCycle value that is MountCycle.None on foot and MountCycle.Front or MountCycle.Back for a mount's footstep, landing is true when the footstep is the landing of a jump and false for a footstep of walking, running, or riding, and footstep_kind is the FootstepKind the engine resolved, or undefined when the position has none. It fires for the footsteps of walking and running, including the walking a cutscene or a room exit drives, for a mount's footsteps, and once for the landing of a jump, on foot or mounted. Swimming fires nothing. Neither does a jump that lands in water, a jump attack, or a jump that carries the player through a room exit. It fires whether or not the Play Footstep Sounds setting is on, because that setting gates only the sound. When footstep_kind is undefined the engine plays no sound and spawns no particle. Only the landing of a jump can carry an undefined footstep_kind, because the engine drops a footstep of walking, running, or riding at such a position before it reaches this hook. Check that a footstep has a kind with footstep_kind != undefined, not with if (footstep_kind). FootstepKind.Grass has a value of 0, which counts as false in the second form. Observation only. The return value is ignored."
 
 # --- seams -------------------------------------------------------------------------
 
@@ -4196,6 +4201,33 @@ replace = '''
                     break;'''
 marker   = "mmapi_status_hud_icon"
 provides = ["status_effect.hud_icon"]
+
+# Every footstep of the player passes through
+# try_play_footstep_at_position(), from the player FSM's walking, riding, and
+# jump landing sites alike, so one emit covers them all. The emit sits right
+# after the footstep kind lookup and before the early return an undefined kind
+# takes. Handlers get the kind the engine resolved, and the event still fires
+# for a landing at a position that has none. Walking and riding never reach
+# the function at such a position, because check_footsteps() returns first.
+# The footsteps setting gates only the sound further down, so the emit does
+# not depend on it. The two landing sites call the function from the Jump and
+# MountJump states, and a state change waits for the next tick, so the current
+# state id tells a landing from a step.
+[[seam]]
+id      = "player_footstep"
+file    = "gml/scripts/Player/Footsteps.gml"
+target  = { fn = "try_play_footstep_at_position", at = "after", anchor = "var footstep_kind = try_find_footstep_at_position(xx, yy, owner);" }
+op      = "emit"
+hook    = "player.footstep"
+ctx_fields = [
+    ["owner", "owner"],
+    ["x", "xx"],
+    ["y", "yy"],
+    ["running", "running"],
+    ["mount_cycle", "mount_cycle"],
+    ["landing", "matches(owner.fsm.current_state_id(), PlayerState.Jump, PlayerState.MountJump)"],
+    ["footstep_kind", "footstep_kind"],
+]
 
 # --- call rewrites -----------------------------------------------------------------
 

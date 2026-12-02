@@ -42,6 +42,10 @@ function quiet_farm_audio_play_guard(_ctx) {
 mmapi_guard("audio.play_guard", quiet_farm_audio_play_guard);
 ```
 
+## Interactions
+
+- The player's footstep sound reaches this guard only while the Play Footstep Sounds setting is on, and only at a position that has a footstep kind. Otherwise the engine skips its `TANGO.play` call, so a handler that matches footstep asset names here misses those footsteps. The same sound assets also play for other characters, so an asset name does not single out the player. [player.footstep](player.footstep.md) fires for every footstep of the player, whatever the setting.
+
 ## Engine Wiring
 
 - Seam [`audio_play_guard`](../seams/audio_play_guard.md) dispatches from `gml/scripts/Tango.gml`, at the head of `play()`. On veto the engine runs `return undefined;`.
@@ -49,3 +53,4 @@ mmapi_guard("audio.play_guard", quiet_farm_audio_play_guard);
 ## See Also
 
 - [audio.music_selector](audio.music_selector.md) - Swap the dungeon biome music track.
+- [player.footstep](player.footstep.md) - Know every footstep the player takes, whether or not its sound plays.
