@@ -109,30 +109,30 @@ jobs:
           dest: Release/ModsOfMistriaInstaller-osx.zip
           
       - name: Upload to Windows GUI NexusMods
-        uses: Nexus-Mods/upload-action@v1.0.0-beta.4
+        uses: Nexus-Mods/upload-action@v1.0.0-beta.11
         with:
           api_key: ${{ secrets.NEXUS_TOKEN }}
-          file_group_id: 569647
+          file_id: 569647
           filename: Release/ModsOfMistriaInstaller.exe
           version: ${{ env.APP_VERSION }}
           display_name: "Mods Of Mistria Installer"
           description: "If you're on Windows, you should probably use this release"
           
       - name: Upload to Linux GUI NexusMods
-        uses: Nexus-Mods/upload-action@v1.0.0-beta.4
+        uses: Nexus-Mods/upload-action@v1.0.0-beta.11
         with:
           api_key: ${{ secrets.NEXUS_TOKEN }}
-          file_group_id: 569653
+          file_id: 569653
           filename: Release/ModsOfMistriaInstaller-linux.zip
           version: ${{ env.APP_VERSION }}
           display_name: "Mods Of Mistria Installer Linux"
           description: "If you're on a Steam Deck, you should probably use this release"
 
       - name: Upload to OSX GUI NexusMods
-        uses: Nexus-Mods/upload-action@v1.0.0-beta.4
+        uses: Nexus-Mods/upload-action@v1.0.0-beta.11
         with:
           api_key: ${{ secrets.NEXUS_TOKEN }}
-          file_group_id: 569668
+          file_id: 569668
           filename: Release/ModsOfMistriaInstaller-osx.zip
           version: ${{ env.APP_VERSION }}
           display_name: "Mods Of Mistria Installer OSX"
