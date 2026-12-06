@@ -15,7 +15,7 @@ A final `true` runs the complete vanilla drop block. The counter resets to 0, th
 | **Fires** | In `Stable.on_new_day()`'s production step, after `production_days` increments. |
 | **Value** | The readiness comparison, `animal.production_days >= production.days_to_produce`. |
 | **ctx** | `{ animal, stable, production, is_happy }` |
-| **Kind contract** | The callback receives the current value and returns a replacement, or `undefined` to keep the current value. |
+| **Kind contract** | The callback receives the current boolean and returns a replacement, or `undefined` to keep the current value. |
 
 ### The ctx struct
 

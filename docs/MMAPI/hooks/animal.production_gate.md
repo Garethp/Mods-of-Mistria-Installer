@@ -15,7 +15,7 @@ A final `true` runs the vanilla production step, where `production_days` increme
 | **Fires** | In `Stable.on_new_day()`, once per barn/coop animal, after the happiness result and heart bonuses. |
 | **Value** | The vanilla production gate boolean, `!animal.is_baby() && is_happy`. |
 | **ctx** | `{ animal, stable, production, is_happy }` |
-| **Kind contract** | The callback receives the current value and returns a replacement, or `undefined` to keep the current value. |
+| **Kind contract** | The callback receives the current boolean and returns a replacement, or `undefined` to keep the current value. |
 
 ### The ctx struct
 

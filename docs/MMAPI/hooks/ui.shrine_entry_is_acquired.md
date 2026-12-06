@@ -15,7 +15,7 @@ The menu asks this for every tile on the tier screen every frame, and the answer
 | **Fires** | At the return of `DragonShrineMenu.entry_is_acquired(entry)`. |
 | **Value** | The boolean the shrine menus use to treat the entry as already bought. |
 | **ctx** | `{ perk }` |
-| **Kind contract** | The callback receives the current value and returns a replacement, or `undefined` to keep the current value. |
+| **Kind contract** | The callback receives the current boolean and returns a replacement, or `undefined` to keep the current value. |
 
 ### The ctx struct
 

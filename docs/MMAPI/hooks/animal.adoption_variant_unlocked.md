@@ -6,7 +6,7 @@ Change which animal variants the adoption menu offers.
 
 ## Contract
 
-Fires in `AdoptionMenu.setup_right_page()`, once per acquirable variant row, as the menu reads `ARI.animal_variant_unlocks` for that variant. The filtered value is the `unlocked` boolean, and it gates the variant's name reveal, icon blackout, entry fade, and buyability together. ctx is `{ animal_kind, variant, has_gold, has_room }`. Return a replacement boolean, or `undefined` to keep the save's unlock state.
+Fires in `AdoptionMenu.setup_right_page()`, once per acquirable variant row, as the menu reads `ARI.animal_variant_unlocks` for that variant. The filtered value is the `unlocked` boolean, and it gates the variant's name reveal, icon blackout, entry fade, and buyability together. ctx is `{ animal_kind, variant, has_gold, has_room }`. Return a replacement boolean, or `undefined` to keep the current value.
 
 A final `true` offers the variant without writing anything to the save, and buying still flows through `initialize_new_animal_for_ari()`, which records the real unlock. A final `false` hides a variant the save has unlocked. Locked species never reach this page, so the filter cannot unlock a species early. Variants flagged not acquirable are filtered out earlier and never dispatch.
 
@@ -15,7 +15,7 @@ A final `true` offers the variant without writing anything to the save, and buyi
 | **Fires** | In `AdoptionMenu.setup_right_page()`, once per acquirable variant row, on every page build. |
 | **Value** | The `unlocked` boolean, read from `ARI.animal_variant_unlocks`. |
 | **ctx** | `{ animal_kind, variant, has_gold, has_room }` |
-| **Kind contract** | The callback receives the current value and returns a replacement, or `undefined` to keep the current value. |
+| **Kind contract** | The callback receives the current boolean and returns a replacement, or `undefined` to keep the current value. |
 
 ### The ctx struct
 

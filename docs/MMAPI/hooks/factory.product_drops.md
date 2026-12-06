@@ -52,7 +52,7 @@ mmapi_filter("factory.product_drops", busy_hives_factory_product_drops);
 
 - Each element drops through its own `drop_item()` call at the factory's position, so [items.dropped](items.dropped.md) fires once per element, after this hook.
 - [input.take_press](input.take_press.md) sees the give press first and can veto it, in which case this hook never fires.
-- The request itself is rolled in `new_day_grid()` once the factory has been full for `days_to_produce` days, before [game.new_day](game.new_day.md) fires, so a handler there can rewrite `production_request` and `production_tier` on the nodes in `FACTORIES`. This hook covers only the moment the item changes hands.
+- The request itself is rolled in `new_day_grid()` once the factory has been full for `days_to_produce` days. [factory.request_gate](factory.request_gate.md) filters which entries that roll may pick. [game.new_day](game.new_day.md) fires after the roll, so a handler there can rewrite `production_request` and `production_tier` on the nodes in `FACTORIES`. This hook covers only the moment the item changes hands.
 - [object.interact](object.interact.md) covers interactions that reach `interact(node)`. The give interaction is a separate registration on the renderer, so it never reaches that override.
 
 ## Engine Wiring
@@ -64,4 +64,5 @@ mmapi_filter("factory.product_drops", busy_hives_factory_product_drops);
 - [animal.product_drops](animal.product_drops.md) - The ranching counterpart. It filters a stable animal's daily products before they land.
 - [items.dropped](items.dropped.md) - Know what is about to drop into the world.
 - [items.treasure_distribution](items.treasure_distribution.md) - The dungeon counterpart. It filters a rolled drop before it lands.
+- [factory.request_gate](factory.request_gate.md) - Change which requests are eligible for the roll that sets `production_request`.
 - [game.new_day](game.new_day.md) - React after the daily request roll.

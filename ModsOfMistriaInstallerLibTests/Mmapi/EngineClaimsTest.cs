@@ -57,4 +57,15 @@ public class EngineClaimsTest
         // default.
         AssertProbePasses("boolean_in_a_local.gml");
     }
+
+    [Test]
+    public void ShouldReadAConditionOfAnyTypeByOneRule()
+    {
+        // A condition that is not a boolean is read by its type. undefined is
+        // false, an int64 is true above 0, a number is true above 0.5, and a
+        // value of any other type is true, in an `if`, a `!`, and an `&&` or
+        // `||` chain alike. If this fails, a bare `if` on a filtered boolean
+        // decides differently for a handler that answered with another type.
+        AssertProbePasses("non_boolean_condition.gml");
+    }
 }
