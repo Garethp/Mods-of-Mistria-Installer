@@ -11,7 +11,7 @@ Most shipped hooks are dispatched from engine seams. A few are [emitted directly
 > [!NOTE]
 > A mod uses the game hooks MOMI already ships. It never packages its own seams. Mods can also publish custom hooks for other mods to handle, covered in [Publishing Custom Hooks](#publishing-custom-hooks).
 
-The shipped catalog currently declares **145 hooks**, fed by **163 seams**, **49 engine fixes**, and **1 call rewrite**, plus **1 extension point**. The [Catalog](CATALOG.md) gives each one its own page.
+The shipped catalog currently declares **146 hooks**, fed by **164 seams**, **49 engine fixes**, and **1 call rewrite**, plus **1 extension point**. The [Catalog](CATALOG.md) gives each one its own page.
 
 ## Using A Shipped Hook
 
@@ -77,7 +77,7 @@ function my_mod_health_delta_filter(_value, _ctx) {
 mmapi_filter("player.health_delta", my_mod_health_delta_filter);
 ```
 
-`false` is also a real filter value. Returning it does not mean "keep the current value". Return `undefined` to decline.
+`false` is also a real filter value. Returning it does not mean "keep the current value". Return `undefined` to decline. The shipped dispatcher passes a replacement on without checking its type, so return the type the hook's page names.
 
 ### Guard Example
 

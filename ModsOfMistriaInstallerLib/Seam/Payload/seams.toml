@@ -49,8 +49,8 @@ version = 2
 # hook surface. Keep them in step when adding or removing entries; the
 # shipped-catalog test also holds the docs' count sentences to these numbers.
 [counts]
-hooks = 145
-seams = 163
+hooks = 146
+seams = 164
 engine_fixes = 49
 call_rewrites = 1
 extensions = 1
@@ -95,7 +95,7 @@ doc  = "Fires in Stable.on_new_day()'s drop block, after the normal and golden p
 [[hook]]
 name = "animal.adoption_variant_unlocked"
 kind = "filter"
-doc  = "Fires in AdoptionMenu.setup_right_page(), once per acquirable variant row, as the menu reads ARI.animal_variant_unlocks for that variant. The filtered value is the unlocked boolean, and it gates the variant's name reveal, icon blackout, entry fade, and buyability together. ctx is { animal_kind, variant, has_gold, has_room }: variant is the variant data struct (read variant.key and variant.tier), and has_gold and has_room are the menu's other purchase gates, which the engine still enforces either way. Return a replacement boolean, or undefined to keep the save's unlock state. A final true offers the variant without writing anything to the save, and buying still flows through initialize_new_animal_for_ari(), which records the real unlock. A final false hides a variant the save has unlocked. Locked species never reach this page, so the filter cannot unlock a species early. Variants flagged not acquirable are filtered out earlier and never dispatch. The page rebuilds after each purchase, so the hook fires again with fresh gates."
+doc  = "Fires in AdoptionMenu.setup_right_page(), once per acquirable variant row, as the menu reads ARI.animal_variant_unlocks for that variant. The filtered value is the unlocked boolean, and it gates the variant's name reveal, icon blackout, entry fade, and buyability together. ctx is { animal_kind, variant, has_gold, has_room }: variant is the variant data struct (read variant.key and variant.tier), and has_gold and has_room are the menu's other purchase gates, which the engine still enforces either way. Return a replacement boolean, or undefined to keep the current value. A final true offers the variant without writing anything to the save, and buying still flows through initialize_new_animal_for_ari(), which records the real unlock. A final false hides a variant the save has unlocked. Locked species never reach this page, so the filter cannot unlock a species early. Variants flagged not acquirable are filtered out earlier and never dispatch. The page rebuilds after each purchase, so the hook fires again with fresh gates."
 
 [[hook]]
 name = "animal.created"
@@ -793,6 +793,11 @@ doc  = "Fires inside the player FSM's Sword state at the top of next_swing(), be
 name = "player.footstep"
 kind = "event"
 doc  = "Fires inside try_play_footstep_at_position() for every footstep of the player, right after the engine resolves the footstep kind at that position and before it plays the footstep's sound or spawns its particle. ctx is { owner, x, y, running, mount_cycle, landing, footstep_kind }: owner is the player instance, x and y are the room position of the footstep, running is whether the engine plays the running variant of the footstep, mount_cycle is a MountCycle value that is MountCycle.None on foot and MountCycle.Front or MountCycle.Back for a mount's footstep, landing is true when the footstep is the landing of a jump and false for a footstep of walking, running, or riding, and footstep_kind is the FootstepKind the engine resolved, or undefined when the position has none. It fires for the footsteps of walking and running, including the walking a cutscene or a room exit drives, for a mount's footsteps, and once for the landing of a jump, on foot or mounted. Swimming fires nothing. Neither does a jump that lands in water, a jump attack, or a jump that carries the player through a room exit. It fires whether or not the Play Footstep Sounds setting is on, because that setting gates only the sound. When footstep_kind is undefined the engine plays no sound and spawns no particle. Only the landing of a jump can carry an undefined footstep_kind, because the engine drops a footstep of walking, running, or riding at such a position before it reaches this hook. Check that a footstep has a kind with footstep_kind != undefined, not with if (footstep_kind). FootstepKind.Grass has a value of 0, which counts as false in the second form. Observation only. The return value is ignored."
+
+[[hook]]
+name = "factory.request_gate"
+kind = "filter"
+doc  = "Fires in new_day_grid(), inside a factory's request roll, once for each entry of the factory's request_data. The roll runs for a factory that is full and has no pending request, once its day_count has reached days_to_produce. The filtered value is the vanilla eligibility boolean, requirements_pass(request.requirements). ctx is { node, item_id, production_tier }: node is the factory's grid node, item_id is the item the entry would request, and production_tier is the FactoryTier the engine stores on the factory right after the roll, read from the bees or bugs inside by factory_rewards_index(). FactoryTier.Mixed is 0 and sorts below FactoryTier.Common. Return a replacement boolean, or undefined to keep the current value. The engine then picks evenly among the eligible entries with its own roll, so a handler changes the pool and the engine still makes the pick. The roll draws from the random stream that new_day_grid() seeds with Game.unique_identifier + get_days(CALENDAR.time), where get_days() gives the day within the season, and it comes after the seeded work new_day_grid() does ahead of the factories. The pick calls irandom_range() once for each eligible entry, so a handler that changes how many entries are eligible moves the seeded rolls that follow it in the same new_day_grid() call. A handler that draws random numbers itself does the same. When no entry is eligible the factory gets no request, the engine still stores production_tier and resets day_count, and the factory rolls again after another days_to_produce days. A factory that already has a request is skipped, so a pending request is not revisited."
 
 # --- seams -------------------------------------------------------------------------
 
@@ -4228,6 +4233,51 @@ ctx_fields = [
     ["landing", "matches(owner.fsm.current_state_id(), PlayerState.Jump, PlayerState.MountJump)"],
     ["footstep_kind", "footstep_kind"],
 ]
+
+# factory_request_gate hoists the eligibility test of new_day_grid()'s request
+# roll into a filtered local, in the style of animal_production_gate. The roll
+# keeps a running count of eligible entries and replaces its choice with the
+# newest one with a chance of one over that count, so every eligible entry is
+# equally likely. A handler changes which entries count and leaves the pick to
+# the engine's seeded roll. The anchor runs from the test through the three
+# writes after the loop, so a change to the pick, to the tier the engine
+# stores, or to the day_count reset fails the seam instead of leaving the
+# hook's contract stale. production_tier is read in the ctx because the engine
+# only stores it after the loop. The read is the same one the engine makes
+# right after, on a factory the enclosing test already requires to be full.
+[[seam]]
+id      = "factory_request_gate"
+file    = "gml/scripts/GameplaySystems/Cycle/NewDay.gml"
+anchor  = '''
+                    var request = arr[j];
+                    if requirements_pass(request.requirements) {
+                        choice_count += 1;
+                        if irandom_range(1, choice_count) == 1 {
+                            choice = request.item_id;
+                        }
+                    }
+                }
+
+                factory.production_request = choice;
+                factory.production_tier = factory_rewards_index(factory.inventory);
+                factory.day_count = 0;'''
+replace = '''
+                    var request = arr[j];
+                    var __mmapi_factory_request_gate = requirements_pass(request.requirements);
+                    try { __mmapi_factory_request_gate = mmapi_apply_filters("factory.request_gate", __mmapi_factory_request_gate, { node: factory, item_id: request.item_id, production_tier: factory_rewards_index(factory.inventory) }); } catch (__mmapi_factory_request_gate_error) {} // mmapi_factory_run_request_gate_filters
+                    if (__mmapi_factory_request_gate) {
+                        choice_count += 1;
+                        if irandom_range(1, choice_count) == 1 {
+                            choice = request.item_id;
+                        }
+                    }
+                }
+
+                factory.production_request = choice;
+                factory.production_tier = factory_rewards_index(factory.inventory);
+                factory.day_count = 0;'''
+marker  = "mmapi_factory_run_request_gate_filters"
+provides = ["factory.request_gate"]
 
 # --- call rewrites -----------------------------------------------------------------
 

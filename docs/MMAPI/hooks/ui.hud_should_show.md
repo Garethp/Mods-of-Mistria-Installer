@@ -13,7 +13,7 @@ Fires at the return of `hud_should_show()`. The filtered value is the computed b
 | **Fires** | At the return of `hud_should_show()`. |
 | **Value** | The computed boolean. |
 | **ctx** | `undefined` |
-| **Kind contract** | The callback receives the current value and returns a replacement, or `undefined` to keep the current value. |
+| **Kind contract** | The callback receives the current boolean and returns a replacement, or `undefined` to keep the current value. |
 
 ## Usage
 
