@@ -41,3 +41,4 @@ mmapi_filter("gossip.selections", quiet_town_gossip_selections);
 - [npc.heart_points](npc.heart_points.md) - Adjust the heart points a villager gains.
 - [npc.gift_received](npc.gift_received.md) - Know when the player gives an NPC a gift.
 - [dialogue.path](dialogue.path.md) - Redirect a conversation before it plays.
+- [ui.journal_portrait](ui.journal_portrait.md) - Swap the portrait on the cards the gossip menu builds.

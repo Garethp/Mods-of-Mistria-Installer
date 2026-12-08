@@ -62,5 +62,6 @@ Handlers run once per row at menu-build frequency, so ordinary lookups are fine,
 
 - [ui.menu_opened](ui.menu_opened.md) - The whole-menu open moment, after every row has built.
 - [ui.menu_refreshed](ui.menu_refreshed.md) - Rebuild edges for the menus that rebuild in place.
+- [ui.journal_portrait](ui.journal_portrait.md) - Swap the portrait on the page's NPC polaroid.
 - [npc.gift_received](npc.gift_received.md) - The gift moment itself, for keeping the state a row decoration shows.
 - [local.missing](local.missing.md) - Serve a label's localization key at runtime.

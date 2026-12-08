@@ -49,8 +49,8 @@ version = 2
 # hook surface. Keep them in step when adding or removing entries; the
 # shipped-catalog test also holds the docs' count sentences to these numbers.
 [counts]
-hooks = 146
-seams = 164
+hooks = 147
+seams = 167
 engine_fixes = 49
 call_rewrites = 1
 extensions = 1
@@ -210,7 +210,7 @@ doc  = "Fires at the top of write_furniture_to_location(grid, xx, yy, proto, sta
 [[hook]]
 name = "furniture.floor_sprite"
 kind = "filter"
-doc  = "Fires in create_furniture_renderer(node) as a furniture node's floor sprite is resolved, after the engine's native winter_floor_sprite override and before the floor renderer instance is created. The filtered value is the floor sprite. ctx is the furniture node (read ctx.object_id, ctx.prototype, ctx.cardinal_index). Return the replacement sprite, or undefined to keep the current value. Fires once per furniture render BUILD (placement, room/grid load), not per frame, so a changed decision (e.g. a season change) applies on the node's next build, not instantly on a live world. Furniture floor sprites never route through obj_node_renderer.set_sprite, so object.node_sprite cannot reach them."
+doc  = "Fires in create_furniture_renderer(node) as a furniture node's floor sprite is resolved, after the engine's native winter_floor_sprite override and before the floor renderer instance is created. The filtered value is the floor sprite. ctx is the furniture node (read ctx.object_id, ctx.prototype, ctx.cardinal_index). Return the replacement sprite, or undefined to keep the current value. Fires once per furniture render BUILD (placement, room/grid load), not per frame, so a changed decision (e.g. a season change) applies on the node's next build, not instantly on a live world. Furniture floor sprites never route through obj_node_renderer.set_sprite, so object.node_sprite cannot reach them. The engine uses the returned value unchecked, so a value that is not a sprite, such as a sprite's name in a string, crashes the game."
 
 [[hook]]
 name = "dialogue.line"
@@ -655,12 +655,12 @@ doc  = "Fires at the return of hud_should_show(). The filtered value is the comp
 [[hook]]
 name = "ui.item_icon"
 kind = "filter"
-doc  = "Fires wherever an item icon sprite is resolved. ctx.source names the dispatch site: live_item (the generated wrapper around LiveItem.get_ui_icon, which every engine call site routes through, held and thrown sprites included) and obj_item_world (world item draw, where the value starts as get_world_icon() and may be undefined. The companion outline seam provides no dispatch of its own). The filtered value is the icon sprite. ctx is { item, source }. Return the replacement sprite, or undefined to keep the current value."
+doc  = "Fires wherever an item icon sprite is resolved. ctx.source names the dispatch site: live_item (the generated wrapper around LiveItem.get_ui_icon, which every engine call site routes through, held and thrown sprites included) and obj_item_world (world item draw, where the value starts as get_world_icon() and may be undefined. The companion outline seam provides no dispatch of its own). The filtered value is the icon sprite. ctx is { item, source }. Return the replacement sprite, or undefined to keep the current value. The engine uses the returned value unchecked, so a value that is not a sprite, such as a sprite's name in a string, crashes the game."
 
 [[hook]]
 name = "object.node_sprite"
 kind = "filter"
-doc  = "Fires at the top of obj_node_renderer.set_sprite(spr), before the sprite is assigned, for every world node the renderer draws (crops, forage, resource nodes). The filtered value is the sprite. ctx is the obj_node_renderer instance (read ctx.node for the node's prototype, day_count, and so on). Return the replacement sprite, or undefined to keep the current value."
+doc  = "Fires at the top of obj_node_renderer.set_sprite(spr), before the sprite is assigned, for every world node the renderer draws (crops, forage, resource nodes). The filtered value is the sprite. ctx is the obj_node_renderer instance (read ctx.node for the node's prototype, day_count, and so on). Return the replacement sprite, or undefined to keep the current value. The engine uses the returned value unchecked, so a value that is not a sprite, such as a sprite's name in a string, crashes the game."
 
 [[hook]]
 name = "ui.item_node"
@@ -706,7 +706,7 @@ doc  = "Fires at the top of spawn_tutorial(tutorial), before the tutorial is mar
 [[hook]]
 name = "ui.backplate_sprite"
 kind = "filter"
-doc  = "Fires at backplate sprite assignments. ctx.source names the site: mines_menu_backplate (the mines menu backplate on dungeon room start, ctx { source }) and spellcasting_card_backplate (the spell card backplate, ctx { source, spell }). The filtered value is the default backplate sprite. Return the replacement sprite, or undefined to keep the current value."
+doc  = "Fires at backplate sprite assignments. ctx.source names the site: mines_menu_backplate (the mines menu backplate on dungeon room start, ctx { source }) and spellcasting_card_backplate (the spell card backplate, ctx { source, spell }). The filtered value is the default backplate sprite. Return the replacement sprite, or undefined to keep the current value. The engine uses the returned value unchecked, so a value that is not a sprite, such as a sprite's name in a string, crashes the game."
 
 [[hook]]
 name = "ui.toolbar_tick"
@@ -716,7 +716,7 @@ doc  = "Fires every toolbar tick, after the subscriber pull and update and befor
 [[hook]]
 name = "furniture.preview_sprite"
 kind = "filter"
-doc  = "Fires in create_test_placement_furniture_draw_info() as the furniture placement preview resolves each sprite it will draw: the translucent ghost (obj_furniture_previewer) shown under the cursor while a placeable furniture item is held. ctx.source names the dispatch site: main_sprite (the piece's main sprite, after the engine's own {Season}_sprite override) and floor_sprite (the floor sprite, which the preview reads raw; the engine applies no winter_floor_sprite override here). The filtered value is that sprite. ctx is { object_id, prototype, cardinal_index, x, y, source }: object_id and prototype describe the piece being previewed (after the house-stairs pairing swap), cardinal_index is the resolved rotation, and x and y are the centred anchor cell. There is no node, because nothing is placed yet. Return the replacement sprite, or undefined to keep the current value. Fires EVERY FRAME while a placeable is held, once per site the piece has, so handlers must be cheap: look the value up first and return undefined fast when it is not yours. A mod that swaps a placed piece's sprite through object.node_sprite or furniture.floor_sprite and wants the ghost to agree registers the same handler here."
+doc  = "Fires in create_test_placement_furniture_draw_info() as the furniture placement preview resolves each sprite it will draw: the translucent ghost (obj_furniture_previewer) shown under the cursor while a placeable furniture item is held. ctx.source names the dispatch site: main_sprite (the piece's main sprite, after the engine's own {Season}_sprite override) and floor_sprite (the floor sprite, which the preview reads raw; the engine applies no winter_floor_sprite override here). The filtered value is that sprite. ctx is { object_id, prototype, cardinal_index, x, y, source }: object_id and prototype describe the piece being previewed (after the house-stairs pairing swap), cardinal_index is the resolved rotation, and x and y are the centred anchor cell. There is no node, because nothing is placed yet. Return the replacement sprite, or undefined to keep the current value. Fires EVERY FRAME while a placeable is held, once per site the piece has, so handlers must be cheap: look the value up first and return undefined fast when it is not yours. A mod that swaps a placed piece's sprite through object.node_sprite or furniture.floor_sprite and wants the ghost to agree registers the same handler here. The engine uses the returned value unchecked, so a value that is not a sprite, such as a sprite's name in a string, crashes the game."
 
 [[hook]]
 name = "ui.eod_calendar_events"
@@ -798,6 +798,11 @@ doc  = "Fires inside try_play_footstep_at_position() for every footstep of the p
 name = "factory.request_gate"
 kind = "filter"
 doc  = "Fires in new_day_grid(), inside a factory's request roll, once for each entry of the factory's request_data. The roll runs for a factory that is full and has no pending request, once its day_count has reached days_to_produce. The filtered value is the vanilla eligibility boolean, requirements_pass(request.requirements). ctx is { node, item_id, production_tier }: node is the factory's grid node, item_id is the item the entry would request, and production_tier is the FactoryTier the engine stores on the factory right after the roll, read from the bees or bugs inside by factory_rewards_index(). FactoryTier.Mixed is 0 and sorts below FactoryTier.Common. Return a replacement boolean, or undefined to keep the current value. The engine then picks evenly among the eligible entries with its own roll, so a handler changes the pool and the engine still makes the pick. The roll draws from the random stream that new_day_grid() seeds with Game.unique_identifier + get_days(CALENDAR.time), where get_days() gives the day within the season, and it comes after the seeded work new_day_grid() does ahead of the factories. The pick calls irandom_range() once for each eligible entry, so a handler that changes how many entries are eligible moves the seeded rolls that follow it in the same new_day_grid() call. A handler that draws random numbers itself does the same. When no entry is eligible the factory gets no request, the engine still stores production_tier and resets day_count, and the factory rolls again after another days_to_produce days. A factory that already has a request is skipped, so a pending request is not revisited."
+
+[[hook]]
+name = "ui.journal_portrait"
+kind = "filter"
+doc  = "Fires wherever the engine sets the portrait on an NPC polaroid or a gossip card, after the lookup and before the sprite node is set. The polaroid is the framed NPC portrait on the journal's relationships page, which npc_polaroid_ui() builds and RelationshipsMenu keeps as its polaroid field, and a gossip card carries the same framed portrait. ctx.source names the dispatch site: npc_polaroid (the polaroid's set_to_npc method, once inside the RelationshipsMenu constructor for NpcId.Adeline, the NPC the page opens on, and once for each tap on a met NPC's row), gossip_card (GossipMenu.create_card(), once per card built, which is each card the gossip menu offers and the card display_gift_sequence() builds for the one the player picks), and gossip_reveal (the last step of display_gift_sequence()'s chain, once per picked card, where the engine replaces that card's portrait). The filtered value is the portrait sprite the engine looked up. At npc_polaroid and gossip_card it is the neutral portrait of the outfit the NPC is wearing, or of the NPC's fallback outfit when the current outfit has none. At gossip_reveal it is the current outfit's portrait for the expression the NPC's gossip.portrait fiddle field names, with no fallback, so it is undefined when the outfit has no such portrait. The engine then passes undefined to the card and the game crashes, unless a handler returns a sprite. ctx is { npc_id, npc, source }: npc_id is the NpcId, and npc is that NPC's Npc data struct (npc.wardrobe.outfit_current.portraits is the Map of the current outfit's portraits by expression name). Return the replacement sprite, or undefined to keep the current value. The engine uses the returned value unchecked, so a value that is not a sprite, such as a sprite's name in a string, crashes the game. A portrait draws only while its atlas is loaded. The engine loads the current season's portrait atlas and unloads the previous season's, so a portrait from another season's outfit draws nothing, with no error, until portrait_atlas_load() loads its atlas. The node shows the sprite's first frame at the NPC's journal_portrait_offset, inside a canvas clipped to the background sprite, and the engine sets no speed on it, so the portrait does not animate. Dialogue portraits and date photos resolve their sprites elsewhere and never dispatch. The polaroid's first dispatch comes from inside the menu constructor, before ui.menu_opened fires for that build. The gossip_reveal dispatch runs from the chain, so it never fires when the menu closes before the chain ends. A handler that returns its sprite at gossip_reveal keeps the card's portrait through the gift sequence, and one that returns undefined there lets the engine show the gossip.portrait expression. The test suite's menu stress builds both menus, so handlers also fire there."
 
 # --- seams -------------------------------------------------------------------------
 
@@ -4278,6 +4283,59 @@ replace = '''
                 factory.day_count = 0;'''
 marker  = "mmapi_factory_run_request_gate_filters"
 provides = ["factory.request_gate"]
+
+# The engine sets the portrait on an NPC polaroid or a gossip card at three
+# sites. Each filter lands between the lookup and the first use of the sprite,
+# so the value handlers return is the one the sprite node receives. The first
+# site is the set_to_npc method on the struct npc_polaroid_ui() returns.
+# RelationshipsMenu is that function's only caller, and the source names the
+# polaroid, which is the site, and not the menu that happens to build it. The
+# second is GossipMenu.create_card(), which builds the same framed portrait
+# for a gossip card. Both read the neutral expression by name. The third is
+# the last link of display_gift_sequence()'s chain, where the engine replaces
+# the picked card's portrait with the NPC's gossip.portrait expression. The
+# first and third sites sit inside unnamed functions, so they are located by
+# pristine context, which also pins the set_sprite call each one feeds. The
+# second is a named function and takes a structural target.
+[[seam]]
+id      = "ui_journal_portrait_npc_polaroid"
+file    = "gml/scripts/UI/Anchor/anchor_utils.gml"
+context_before = '''
+        var portrait_sprite = NPCS[npc].wardrobe.outfit_current.portraits.get("neutral")
+            ?? NPCS[npc].wardrobe.outfits.get(proto.fallback_outfit).portraits.get("neutral");
+'''
+context_after = '''
+        self.portrait
+            .set_sprite(portrait_sprite)'''
+op      = "filter"
+hook    = "ui.journal_portrait"
+ctx     = '{ npc_id: npc, npc: NPCS[npc], source: "npc_polaroid" }'
+var     = "portrait_sprite"
+indent  = 8
+
+[[seam]]
+id      = "ui_journal_portrait_gossip_card"
+file    = "gml/scripts/GossipMenu.gml"
+target  = { fn = "create_card", at = "after", anchor = 'var portrait_sprite = NPCS[selection.npc].wardrobe.outfit_current.portraits.get("neutral") ?? NPCS[selection.npc].wardrobe.outfits.get(proto.fallback_outfit).portraits.get("neutral");' }
+op      = "filter"
+hook    = "ui.journal_portrait"
+ctx     = '{ npc_id: selection.npc, npc: NPCS[selection.npc], source: "gossip_card" }'
+var     = "portrait_sprite"
+indent  = 8
+
+[[seam]]
+id      = "ui_journal_portrait_gossip_reveal"
+file    = "gml/scripts/GossipMenu.gml"
+context_before = '''
+                var portrait_sprite = npc.wardrobe.outfit_current.portraits.get(npc.prototype.gossip.portrait);
+'''
+context_after = '''
+                card.portrait.set_sprite(portrait_sprite);'''
+op      = "filter"
+hook    = "ui.journal_portrait"
+ctx     = '{ npc_id: selection.npc, npc: npc, source: "gossip_reveal" }'
+var     = "portrait_sprite"
+indent  = 16
 
 # --- call rewrites -----------------------------------------------------------------
 
