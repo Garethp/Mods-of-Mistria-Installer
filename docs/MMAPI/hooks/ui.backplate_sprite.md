@@ -15,6 +15,9 @@ Fires at backplate sprite assignments. `ctx.source` names the site: `mines_menu_
 | **ctx** | `{ source }` (mines) / `{ source, spell }` (spell card) |
 | **Kind contract** | The callback receives the current value and returns a replacement, or `undefined` to keep the current value. |
 
+> [!IMPORTANT]
+> Return a sprite or `undefined`. The engine uses the returned value unchecked. A value that is not a sprite, such as a sprite's name in a string, crashes the game.
+
 ### The ctx struct
 
 - `source` - names the dispatch site: `"mines_menu_backplate"` or `"spellcasting_card_backplate"`.

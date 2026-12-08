@@ -15,6 +15,9 @@ Fires at the top of `obj_node_renderer.set_sprite(spr)`, before the sprite is as
 | **ctx** | The `obj_node_renderer` instance. |
 | **Kind contract** | The callback receives the current value and returns a replacement, or `undefined` to keep the current value. |
 
+> [!IMPORTANT]
+> Return a sprite or `undefined`. The engine uses the returned value unchecked. A value that is not a sprite, such as a sprite's name in a string, crashes the game.
+
 ### The ctx parameter
 
 ctx is the `obj_node_renderer` instance about to receive the sprite. Read `ctx.node` for the node data (`ctx.node.prototype`, `ctx.node.day_count`, and so on) to decide whether this node is one you skin.

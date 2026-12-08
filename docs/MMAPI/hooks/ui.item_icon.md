@@ -15,6 +15,9 @@ Fires wherever an item icon sprite is resolved. `ctx.source` names the dispatch 
 | **ctx** | `{ item, source }` |
 | **Kind contract** | The callback receives the current value and returns a replacement, or `undefined` to keep the current value. |
 
+> [!IMPORTANT]
+> Return a sprite or `undefined`. The engine uses the returned value unchecked. A value that is not a sprite, such as a sprite's name in a string, crashes the game.
+
 ### The ctx struct
 
 - `item` - the `LiveItem` whose icon is being resolved: the item itself at the `live_item` site, the world item's item data at the `obj_item_world` site.

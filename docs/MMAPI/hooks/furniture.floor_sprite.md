@@ -15,6 +15,9 @@ Fires in `create_furniture_renderer(node)` as a furniture node's floor sprite is
 | **ctx** | The furniture node. |
 | **Kind contract** | The callback receives the current value and returns a replacement, or `undefined` to keep the current value. |
 
+> [!IMPORTANT]
+> Return a sprite or `undefined`. The engine uses the returned value unchecked. A value that is not a sprite, such as a sprite's name in a string, crashes the game.
+
 ### The ctx parameter
 
 ctx is the furniture node whose renderer is being built. Read `ctx.object_id` (which furniture), `ctx.prototype`, and `ctx.cardinal_index` (rotation) to decide whether this piece is one you skin.

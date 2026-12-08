@@ -2,7 +2,7 @@
 
 [← MMAPI](MMAPI.md)
 
-Every named hook the seam catalog declares has its own page, as does every seam, engine fix, call rewrite, and extension point behind them. The catalog currently declares **146 hooks**, fed by **164 seams**, **49 engine fixes**, and **1 call rewrite**, plus **1 extension point**. The authoritative source for all of it is the seam catalog itself, `ModsOfMistriaInstallerLib/Seam/Payload/seams.toml`. See [Seams](SEAMS.md).
+Every named hook the seam catalog declares has its own page, as does every seam, engine fix, call rewrite, and extension point behind them. The catalog currently declares **147 hooks**, fed by **167 seams**, **49 engine fixes**, and **1 call rewrite**, plus **1 extension point**. The authoritative source for all of it is the seam catalog itself, `ModsOfMistriaInstallerLib/Seam/Payload/seams.toml`. See [Seams](SEAMS.md).
 
 Each hook has exactly one kind, and each kind has one registration directive. A handler registered with the wrong directive never runs and produces only a warning in the MMAPI log. See [Hooks](HOOKS.md).
 
@@ -167,6 +167,7 @@ Each hook has exactly one kind, and each kind has one registration directive. A 
 | [ui.relationship_row_built](hooks/ui.relationship_row_built.md) | event | Add custom nodes to each NPC row in the relationships journal. |
 | [ui.eod_calendar_events](hooks/ui.eod_calendar_events.md) | filter | Add to or trim the notifications under the end-of-day calendar. |
 | [ui.shrine_entry_is_acquired](hooks/ui.shrine_entry_is_acquired.md) | filter | Change whether a shrine entry counts as already bought. |
+| [ui.journal_portrait](hooks/ui.journal_portrait.md) | filter | Swap the portrait on an NPC's polaroid and gossip cards. |
 | [dialogue.play_guard](hooks/dialogue.play_guard.md) | guard | Block a conversation before it starts. |
 | [dialogue.path](hooks/dialogue.path.md) | filter | Change which conversation plays before it starts. |
 | [dialogue.line](hooks/dialogue.line.md) | filter | Reword any dialogue line before the textbox shows it. |
@@ -356,6 +357,9 @@ The anchored engine edits that make the hooks fire. Mod authors never write seam
 | [ui_eod_calendar_events](seams/ui_eod_calendar_events.md) | Filters the end-of-day calendar's event List between its gathering and the row build. |
 | [ui_eod_notification_custom_entry](seams/ui_eod_notification_custom_entry.md) | Adds the row builder's default branch so an entry added by a filter declares its own key, icon, and NPCs. |
 | [ui_shrine_entry_is_acquired](seams/ui_shrine_entry_is_acquired.md) | Wraps the shrine menu's `entry_is_acquired()` so mods get the last word on whether an entry counts as bought. |
+| [ui_journal_portrait_npc_polaroid](seams/ui_journal_portrait_npc_polaroid.md) | Routes the NPC polaroid's portrait through a filter. |
+| [ui_journal_portrait_gossip_card](seams/ui_journal_portrait_gossip_card.md) | Routes each gossip card's portrait through a filter as the card is built. |
+| [ui_journal_portrait_gossip_reveal](seams/ui_journal_portrait_gossip_reveal.md) | Routes the portrait the gift sequence puts on the picked gossip card through a filter. |
 | [dialogue_play_guard](seams/dialogue_play_guard.md) | Puts a veto check at the head of `play_conversation()`. |
 | [dialogue_path](seams/dialogue_path.md) | Rebuilds `play_conversation()`'s four arguments through the `dialogue.path` filter. |
 | [dialogue_line](seams/dialogue_line.md) | Filters each localized dialogue line before the textbox shows it. |

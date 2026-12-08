@@ -15,6 +15,9 @@ Fires in `create_test_placement_furniture_draw_info()` as the furniture placemen
 | **ctx** | `{ object_id, prototype, cardinal_index, x, y, source }` |
 | **Kind contract** | The callback receives the current value and returns a replacement, or `undefined` to keep the current value. |
 
+> [!IMPORTANT]
+> Return a sprite or `undefined`. The engine uses the returned value unchecked. A value that is not a sprite, such as a sprite's name in a string, crashes the game.
+
 ### The ctx struct
 
 - `object_id` - the `ObjectId` of the piece being previewed. When a house stairs piece cannot be placed in the current location the engine previews its paired object instead, and this is the paired id.
