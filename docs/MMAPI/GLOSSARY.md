@@ -36,6 +36,11 @@ Plain-language definitions of the terms this documentation uses.
 | **compile gate** | The checker pass over the staged framework and each mod. A shared failure aborts, while an individual mod failure skips that mod. |
 | **boot** | A mod's top-level loading phase while the game is still starting. It is memory-only, with no live player or room and no file IO. |
 | **tick** | A function registered with `mmapi_register`, run every frame from the first frame on. The first safe moment for file IO. |
+| **unpaused frame** | A frame on which `game_paused()` is false, so no cutscene, menu, or window pause is set. |
+| **player state step** | One step of the player's state machine, the fishing states included. The engine steps that machine on every frame on which `non_cutscene_pause()` is false. That function is true during a window pause, and during a menu pause that has no cutscene pause with it. The machine therefore keeps stepping under a cutscene pause, on frames that are not unpaused frames, and hooks that fire inside it count these steps. It is not an object's step event, such as `obj_damage_tarball`'s step, and it is not the debug agent's single-frame step. |
+| **damage tarball** | The engine's hit object, `obj_damage_tarball`, also called a tarball. The engine creates one for an attack or a hazard, and it queues a hit on each damage receiver it overlaps and targets. |
+| **damage receiver** | The engine object, `obj_damage_receiver`, through which the player or a monster takes hits. Also called a receiver. |
+| **iframes** | The frames after a hit lands or is blocked during which a damage receiver accepts no new hit. |
 | **install namespace** | The script directory a mod's `gml/` tree installs into, derived from the manifest's `author` and `name`. There is no separate manifest id field. See [The Manifest](MANIFEST.md). |
 
 See [Hooks](HOOKS.md), [Seams](SEAMS.md), and [Mod Anatomy](MOD_ANATOMY.md) for the full treatment of each.

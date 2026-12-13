@@ -10,7 +10,7 @@ Fires in `__StateMachine.execute_state_change()`, once per executed state transi
 
 Set `cancel` to `true` to skip the transition entirely: no `stop()` or `start()` runs, the machine keeps its state, and `state_frame` stalls for that tick. Set `to` to a different valid state id of the same machine to redirect. Non-numeric, fractional, or out-of-range values are ignored. The seam integer- and bounds-checks the redirect because `List.get()` asserts out of range. Every id in `[0, count)` is a defined state at spawn, so an in-range integer is always safe. Redirect via the struct, never by calling `change_state` from inside a handler.
 
-This is the single funnel every executed transition routes through: the deferred path (`new_tick`) and the instant path (`change_state_instant`) both land in `execute_state_change()`. What does not dispatch: the initial state entered at spawn (it bypasses `execute_state_change` via `begin_new_state`), and deferred requests overwritten before `new_tick`. A cancelled transition that the owner re-requests every step re-dispatches every tick for that instance while the cancel holds. Transitions are edge events, not per-frame. Because dispatch happens before the outgoing state's `stop()`, stop handlers that read `fsm.next_state` see the post-filter destination.
+This is the single funnel every executed transition routes through: the deferred path (`new_tick`) and the instant path (`change_state_instant`) both land in `execute_state_change()`. What does not dispatch: the initial state entered at spawn (it bypasses `execute_state_change` via `begin_new_state`), and deferred requests overwritten before `new_tick`. A cancelled transition that the owner re-requests every step re-dispatches every tick for that instance while the cancel holds. Neither `change_state()` nor `change_state_instant()` skips a request for the state a machine is already in, so that request executes like any other transition and dispatches with the same state id in `from` and `to`. The fishing windup aims the camera at the cast target by calling `CAMERA.follow_point()`, which requests `CameraTarget.Point` even when the camera is already in that state. Because dispatch happens before the outgoing state's `stop()`, stop handlers that read `fsm.next_state` see the post-filter destination.
 
 | | |
 | --- | --- |
@@ -30,6 +30,9 @@ This is the single funnel every executed transition routes through: the deferred
 > [!IMPORTANT]
 > To cancel, set `_value.cancel = true` on the value struct and return it. Returning `false` does not cancel. A filter's return replaces the value.
 
+> [!IMPORTANT]
+> Hot path. This filter fires once on every step of `FishingState.Windup` for the camera machine while the player holds the `InputId.UseToolCharged` or `InputId.UseToolRepeated` input. Make the callback's first check its cheapest early-exit.
+
 ## Usage
 
 ```gml
@@ -48,6 +51,10 @@ function puppet_master_fsm_transition(_value, _ctx) {
     //   .cancel - set true to skip the transition entirely.
     // _ctx is undefined.
     // Never call change_state from in here - redirect via the struct.
+    // HOT PATH: once per player state step while the fishing state is in
+    // FishingState.Windup and the player holds the InputId.UseToolCharged or
+    // InputId.UseToolRepeated input. Make your first check the cheapest one
+    // and get out early.
     if (is_struct(_value.owner)) return undefined; // camera/fishing: not ours
     // if (<your condition>) {
     //     _value.cancel = true; // no stop/start; state_frame stalls this tick
@@ -68,5 +75,5 @@ mmapi_filter("fsm.transition", puppet_master_fsm_transition);
 ## See Also
 
 - [monster.spawn](monster.spawn.md) - This is the other cancel-switch filter. Use it to move, replace, or cancel a spawn.
-- [monster.step_begin](monster.step_begin.md) - This hook provides per-frame monster observation, for when you need every tick rather than transition edges.
+- [monster.step_begin](monster.step_begin.md) - This hook fires once per unpaused frame for every monster, so you can watch a monster between its transitions.
 - [player.jump_attack_landing](player.jump_attack_landing.md) - Change where the jump attack may land.

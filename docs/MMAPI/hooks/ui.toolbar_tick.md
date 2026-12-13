@@ -6,7 +6,7 @@ React on every toolbar tick.
 
 ## Contract
 
-Fires every toolbar tick, after the subscriber pull and update and before press-and-hold processing. ctx is the `ToolbarMenu`.
+Fires in `ToolbarMenu.on_think()`, after the subscriber pull and update and before press-and-hold processing. ctx is the `ToolbarMenu`.
 
 | | |
 | --- | --- |
@@ -18,6 +18,9 @@ Fires every toolbar tick, after the subscriber pull and update and before press-
 
 - The `ToolbarMenu` itself, mid-tick: the subscriber pull (and any `update()` it triggered) has run, press-and-hold processing has not.
 
+> [!IMPORTANT]
+> Hot path. This event fires once per frame while the HUD is set to show and the player instance exists. Make the callback's first check its cheapest early-exit.
+
 ## Usage
 
 ```gml
@@ -27,6 +30,10 @@ function quick_swap_ui_toolbar_tick(_ctx) {
     // _ctx is the ToolbarMenu.
     // Runs every toolbar tick, after the subscriber pull (and the update()
     // it may trigger) and before press-and-hold processing.
+    // HOT PATH: once per frame while the HUD is set to show and the
+    // player instance exists. Make your first check the cheapest one and
+    // get out early.
+    if (!__quick_swap_runtime().enabled) return;
 }
 
 // inside your latched register function (see Mod Anatomy):

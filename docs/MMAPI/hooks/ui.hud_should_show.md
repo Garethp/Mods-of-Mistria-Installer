@@ -15,6 +15,9 @@ Fires at the return of `hud_should_show()`. The filtered value is the computed b
 | **ctx** | `undefined` |
 | **Kind contract** | The callback receives the current boolean and returns a replacement, or `undefined` to keep the current value. |
 
+> [!IMPORTANT]
+> Hot path. This filter fires once per frame while the game is in a world room, whether or not the game is paused. Make the callback's first check its cheapest early-exit.
+
 ## Usage
 
 ```gml
@@ -23,6 +26,8 @@ Fires at the return of `hud_should_show()`. The filtered value is the computed b
 function screenshot_mode_ui_hud_should_show(_value, _ctx) {
     // _value is the boolean hud_should_show() just computed.
     // _ctx is undefined.
+    // HOT PATH: once per frame while the game is in a world room. Make your
+    // first check the cheapest one and get out early.
     if (_value == undefined) return undefined; // test undefined BEFORE anything else
     // force the HUD hidden while your mod's screenshot mode is active:
     // if (__screenshot_mode_active()) return false;

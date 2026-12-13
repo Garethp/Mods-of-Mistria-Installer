@@ -18,11 +18,11 @@ Filters the main sprite the furniture placement preview is about to draw.
 
 ## The Edit
 
-The generated dispatch lands inside `create_test_placement_furniture_draw_info()`, the function `obj_tile_cursor` calls every frame to shape the placement ghost while a placeable furniture item is held. It sits after the engine's own seasonal pick, which replaces the local `spr` with the prototype's `{Season}_sprite` when one exists, and before that local is committed to the previewer's `sprite_index`. It threads `spr` through `mmapi_apply_filters("furniture.preview_sprite", spr, ctx)` under a try/catch, so a throwing handler keeps the engine's sprite rather than aborting the preview partway through the frame.
+The generated dispatch lands inside `create_test_placement_furniture_draw_info()`, the function `obj_tile_cursor` calls every unpaused frame to shape the placement ghost while the player holds a placeable furniture item in `PlayerState.Default` or in a `PlayerState.Jump` that started from `PlayerState.Default`. It sits after the engine's own seasonal pick, which replaces the local `spr` with the prototype's `{Season}_sprite` when one exists, and before that local is committed to the previewer's `sprite_index`. It threads `spr` through `mmapi_apply_filters("furniture.preview_sprite", spr, ctx)` under a try/catch, so a throwing handler keeps the engine's sprite rather than aborting the preview partway through the frame.
 
 The ctx is a struct literal rather than a node, because nothing has been placed. `object_id` and `proto` are read after the house stairs pairing swap at the top of the function, so they describe the piece the ghost actually shows. `calc_rot` is the rotation the preview resolved, and `xx` and `yy` are the anchor cell after centring. The literal `source: "main_sprite"` tells a handler which of the hook's two sites it is on.
 
-This site runs once per frame for as long as the item is held, which is the one way it differs from the sprite seams that run when a renderer is built. With zero handlers the filter dispatch returns early on an empty registry, leaving vanilla behavior.
+This site runs once per unpaused frame for as long as the ghost shows, which is the one way it differs from the sprite seams that run when a renderer is built. With zero handlers the filter dispatch returns early on an empty registry, leaving vanilla behavior.
 
 ## See Also
 

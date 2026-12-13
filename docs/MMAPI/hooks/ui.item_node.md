@@ -25,6 +25,9 @@ Fires when a UI item node is populated: in `item_node.set_to_item()` with the st
 > [!IMPORTANT]
 > This is an in-place filter: the return value is discarded. Mutate the value you are given. Never build a replacement.
 
+> [!IMPORTANT]
+> Hot path. This filter fires once per frame while an inventory menu's hand holds an item, because the menu sets the hand's node to that item again on each frame. Make the callback's first check its cheapest early-exit.
+
 ## Usage
 
 ```gml
@@ -38,8 +41,11 @@ function stack_lens_ui_item_node(_value, _ctx) {
     //   .item   - the item the node is set to.
     //   .count  - the stack count (always 1 at the crafting site).
     //   .source - "crafting_menu" at the crafting grid; absent in set_to_item().
+    // HOT PATH: once per frame while an inventory menu's hand holds an item.
+    // Make your first check the cheapest one and get out early.
+    if (!__stack_lens_runtime().enabled) return;
     // mutate _value.node here, e.g. restyle the slot for items you own
-    // no return statement - the game keeps reading the same struct
+    // Return nothing here, because the game keeps reading the same struct.
 }
 
 mmapi_filter("ui.item_node", stack_lens_ui_item_node);

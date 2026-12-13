@@ -20,7 +20,7 @@ Puts a destroy-on-veto check into the spirit projectile's step.
 
 The generated dispatch lands in the spirit projectile's step, after the block that starts its looping flight sound and before the fade-in logic. It calls `mmapi_check_guards("monster.spirit_projectile.step", self)` in the uniform try/catch shape. When any guard returns `false`, the injected line runs `instance_destroy(); return;`. The projectile is destroyed on the spot and the rest of that step never runs. `undefined` or `true` lets the step proceed normally.
 
-The guard fires every step of every live spirit projectile, so a handler can watch flight (position, alpha, target) each frame and pull the plug the moment its condition trips. With zero handlers the seam is behaviorally identical to pristine.
+The guard fires every unpaused frame for every live spirit projectile, so a handler can watch flight (position, alpha, target) each frame and pull the plug the moment its condition trips. With zero handlers the seam is behaviorally identical to pristine.
 
 ## See Also
 

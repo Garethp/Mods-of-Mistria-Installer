@@ -8,6 +8,8 @@ Change the charged-tool modifier on picks and chops.
 
 Fires at the top of `pick_node()` and `chop_node()`, before the tool's modifier is applied to a resource node (rocks, forage, dig sites, trees, stumps). The filtered value is the tool modifier: the charged-tool bonus/penalty added to `item.damage` and to the `item.quality` gate. ctx is `{ grid, x, y, item, action }`. `action` is `"pick"` or `"chop"`. Return the replacement modifier (for example clamp a negative charged-tool penalty to `0` to remove the charged-attack damage penalty), or `undefined` to keep the current value.
 
+Each axe or pickaxe swing calls `pick_node()` or `chop_node()` at most once for each cell it targets, empty cells included, and makes every call in one step of `PlayerState.Tool`. A swing charged to `RangePattern.SixByNine` therefore fires this filter up to 54 times in that step.
+
 | | |
 | --- | --- |
 | **Fires** | At the top of `pick_node()` and `chop_node()`, before the tool's modifier is applied to a resource node. |
@@ -22,6 +24,9 @@ Fires at the top of `pick_node()` and `chop_node()`, before the tool's modifier 
 - `item` - The acting item. The engine adds the filtered modifier to `item.damage` and factors it into the `item.quality` gate.
 - `action` - `"pick"` or `"chop"`, naming which entry point fired.
 
+> [!IMPORTANT]
+> Hot path. This filter fires once per unpaused frame for each pickable cell under an active `can_hurt` damage tarball that has `can_pick_grid_objects` set, and for each tree or stump cell under one that has `can_chop_grid_objects` set. Make the callback's first check its cheapest early-exit.
+
 ## Usage
 
 ```gml
@@ -35,6 +40,10 @@ function gentle_swing_resource_node_modifier(_value, _ctx) {
     //   .x, .y  - the node's cell coordinates.
     //   .item   - the acting item (receives modifier on .damage / .quality gate).
     //   .action - "pick" or "chop".
+    // HOT PATH: once per unpaused frame per pickable cell under an active
+    // can_hurt tarball with can_pick_grid_objects set, and per tree or stump
+    // cell under one with can_chop_grid_objects set. Make your first check
+    // the cheapest one and get out early.
     if (_value == undefined) return undefined; // test undefined BEFORE anything else
     // remove the charged-attack damage penalty on chops:
     if (_ctx.action == "chop" && _value < 0) return 0;

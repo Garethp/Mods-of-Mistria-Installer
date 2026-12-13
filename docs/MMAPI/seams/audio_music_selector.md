@@ -25,4 +25,4 @@ With zero handlers the filter hands the track back unchanged and the branch retu
 ## See Also
 
 - [audio.music_selector](../hooks/audio.music_selector.md) - This is the hook that this seam dispatches.
-- [audio_play_guard](audio_play_guard.md) - This is the other audio seam, which is a veto check on every sound effect.
+- [audio_play_guard](audio_play_guard.md) - This is the other audio seam, which is a veto check on every sound that starts through `TANGO.play`, music and ambience included.

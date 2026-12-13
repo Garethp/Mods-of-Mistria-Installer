@@ -26,6 +26,9 @@ Fires wherever an item icon sprite is resolved. `ctx.source` names the dispatch 
 > [!NOTE]
 > At the `obj_item_world` site the incoming value may be `undefined` (no world icon). Do not use the blanket `_value == undefined` early return here, branch on `_ctx.source` and handle the `undefined` start knowingly.
 
+> [!IMPORTANT]
+> Hot path. This filter fires up to three times per frame for every world item in the room (once at the `obj_item_world` site and twice through `get_ui_icon()` at the `live_item` site), and once more per frame while an inventory menu's hand holds an item or a store shelf item is hovered. Make the callback's first check its cheapest early-exit.
+
 ## Usage
 
 ```gml
@@ -40,6 +43,11 @@ function seasonal_icons_ui_item_icon(_value, _ctx) {
     //   .source - "live_item" (the LiveItem.get_ui_icon wrapper: every UI
     //             icon, held and thrown sprites included) or
     //             "obj_item_world" (the world item's sprite update).
+    // HOT PATH: up to three per frame per world item in the room, and one
+    // more per frame while an inventory menu's hand holds an item or a
+    // store shelf item is hovered. Make your first check the cheapest one
+    // and get out early.
+    if (!__seasonal_icons_runtime().enabled) return undefined;
     // if (<this is your item>) {
     //     return spr_seasonal_icons_winter_variant; // both sites accept it
     // }

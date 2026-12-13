@@ -17,7 +17,7 @@ Emits the end-of-cull moment so mods can refresh renderers the camera just react
 
 ## The Edit
 
-The injected emit is the last thing `Camera.process_culls()` runs: immediately after `instance_activate_region(...)` has deactivated every node renderer (`obj_node_renderer` / `obj_assetobject`) and reactivated only the ones inside the cull region. `try { mmapi_emit("camera.culls_processed", self); } catch (...) {}` hands handlers the live `Camera` struct, once per frame culling runs for the room, before the frame draws.
+The injected emit is the last thing `Camera.process_culls()` runs: immediately after `instance_activate_region(...)` has deactivated every node renderer (`obj_node_renderer` / `obj_assetobject`) and reactivated only the ones inside the cull region. `try { mmapi_emit("camera.culls_processed", self); } catch (...) {}` hands handlers the live `Camera` struct before the frame draws. It runs once per frame and once more for each `Camera.follow_point_instant()` or `Camera.follow_instance_instant()` call while the current location has `outdoor` set, whether or not the game is paused. Both of those functions call `process_culls()` directly.
 
 This is a text seam rather than a structural `target`/`at = "after"` because the anchor is the multi-line `instance_activate_region(...)` call itself: `instance_activate_region` is unique to this function, so the call plus the closing brace anchor exactly once.
 

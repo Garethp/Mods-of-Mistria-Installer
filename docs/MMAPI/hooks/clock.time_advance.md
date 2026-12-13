@@ -6,13 +6,13 @@ Adjust or freeze how much game time passes each frame.
 
 ## Contract
 
-Fires inside `Clock.update()` each frame, after the natural per-frame time advance is computed (`GAME_SECONDS_PER_FRAME`, already gated by `game_paused()` and the clock's `time_stopped`) and before it is buffered into `side_buffer`. The filtered value is the game-seconds the clock is about to advance this frame. ctx is the `Clock`.
+Fires inside `Clock.update()`, after the natural per-frame time advance is computed (`GAME_SECONDS_PER_FRAME`, already gated by `game_paused()` and the clock's `time_stopped`) and before it is buffered into `side_buffer`. The filtered value is the game-seconds the clock is about to advance this frame. ctx is the `Clock`.
 
 Return `0` to freeze the advance this frame (for example while the player is indoors), a replacement amount, or `undefined` to keep the natural advance. Suppressing the advance here does not touch `time_stopped`, so it composes with the engine's own freezes (end-of-day menu, cutscenes, challenge floors) instead of fighting them.
 
 | | |
 | --- | --- |
-| **Fires** | Inside `Clock.update()` each frame, after the natural advance is computed and before it is buffered into `side_buffer`. |
+| **Fires** | Inside `Clock.update()` on every frame while a save is loaded, after the natural advance is computed and before it is buffered into `side_buffer`. |
 | **Value** | The game-seconds the clock is about to advance this frame - `GAME_SECONDS_PER_FRAME`, already zeroed by `game_paused()` and `time_stopped`. |
 | **ctx** | The `Clock` struct. |
 | **Kind contract** | The callback receives the current value and returns a replacement, or `undefined` to keep the current value. |
@@ -20,6 +20,9 @@ Return `0` to freeze the advance this frame (for example while the player is ind
 ### The ctx parameter
 
 - ctx - the engine's `Clock` struct itself, the object whose `update()` is running. Read its state (e.g. `ctx.time_stopped`) to see how the natural value was gated. Do not set `time_stopped` from here. Return `0` instead.
+
+> [!IMPORTANT]
+> Hot path. This filter fires once per frame while a save is loaded, including frames on which the game is paused or time is stopped. Make the callback's first check its cheapest early-exit.
 
 ## Usage
 
@@ -30,6 +33,8 @@ function slow_days_clock_time_advance(_value, _ctx) {
     // _value is the game-seconds the clock advances this frame. It is
     //   already 0 while the game is paused or time is stopped.
     // _ctx is the Clock struct.
+    // HOT PATH: once per frame while a save is loaded. Make your first check
+    // the cheapest one and get out early.
     if (_value == undefined) return undefined; // test undefined BEFORE anything else
     // freeze time while the player is indoors:
     // if (<player is indoors>) return 0;

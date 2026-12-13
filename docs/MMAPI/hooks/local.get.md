@@ -10,7 +10,11 @@ Fires on every engine localization lookup: the localizer (`local_get`) is a nati
 
 The filtered value is the resolved text, after the [local.missing](local.missing.md) chain has run on a miss. ctx is the lookup key exactly as the engine passed it (usually a key string like `"misc_local/warning"`, but `local_wrap()`-wrapped raw text and non-string values pass through here too, so exact-match the keys you own and return `undefined` otherwise). Return the replacement string. Return `undefined` to keep the current value.
 
-Resolved UI text is cached on the text node (`Node.set_key` early-outs on an unchanged key) and re-resolves through this hook on language change, so lookups run at interaction and menu-build frequency with bursts when list menus build. Keep handlers cheap, and prefer language-aware text (`local_language()`) since debug validators temporarily force `eng`.
+Resolved UI text is cached on the text node (`Node.set_key` early-outs on an unchanged key) and re-resolves through this hook on language change, so most lookups happen at interaction and menu-build frequency, with bursts when list menus build. Prefer language-aware text (`local_language()`), since debug validators temporarily force `eng`.
+
+One engine path repeats a lookup on every player state step. Bait that attracts bugs raises the `misc_local/no_bug` toast when it finds no bug to summon on a cell that suits it, and a toast resolves its key twice when it is raised, once to measure the text and once on its new text node. That failed use leaves the player in `PlayerState.Default`, which makes the use again on every step while `InputId.UseToolRepeated` is held, as long as Fire Breath is not running and no animal is carried. That input has no default binding on any platform.
+
+A handler that calls `local_get()` itself hits the native localizer directly. `scripts/mmapi/` is excluded from the call rewrite, so there is no re-entry.
 
 | | |
 | --- | --- |
@@ -24,10 +28,7 @@ Resolved UI text is cached on the text node (`Node.set_key` early-outs on an unc
 - The lookup key as the engine passed it. This is usually a key string like `"misc_local/warning"`, but `local_wrap()`-wrapped raw text and non-string values pass through here too. Exact-match the keys you own and return `undefined` for everything else. Passing the key itself as ctx means no struct is allocated per lookup.
 
 > [!IMPORTANT]
-> Hot path. Lookups run at interaction and menu-build frequency, with bursts when list menus build. Make the callback's first check its cheapest early-exit, and return `undefined` for every key you do not own.
-
-> [!NOTE]
-> A handler that calls `local_get()` itself hits the native localizer directly. `scripts/mmapi/` is excluded from the call rewrite, so there is no re-entry.
+> Hot path. This filter fires twice on every step of `PlayerState.Default` while the player holds a key or button bound to `InputId.UseToolRepeated` and has bait in hand that attracts bugs but finds none to summon on a cell that suits it. Make the callback's first check its cheapest early-exit, and return `undefined` for every key you do not own.
 
 ## Usage
 
@@ -41,7 +42,12 @@ function tidy_text_local_get(_value, _ctx) {
     // _ctx is the lookup key exactly as the engine passed it: usually a key
     // string like "misc_local/warning", but local_wrap()-wrapped raw text
     // and non-string values pass through here too.
-    // HOT PATH: exact-match the keys you own, cheapest check first.
+    // HOT PATH: twice per player state step while the player is in
+    // PlayerState.Default, holds a key or button bound to
+    // InputId.UseToolRepeated, and has bait in hand that attracts bugs but
+    // finds none to summon on a cell that suits it. Make your first check the
+    // cheapest one and get out early.
+    // Exact-match the keys you own.
     if (_ctx == "tidy_text/sign_greeting") {
         // prefer language-aware text: debug validators temporarily force eng.
         if (local_language() == "eng") return "Welcome to the tidy farm!";

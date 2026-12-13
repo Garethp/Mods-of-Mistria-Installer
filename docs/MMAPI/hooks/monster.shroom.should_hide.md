@@ -20,6 +20,9 @@ Note the polarity: this guard vetoes the *hide*, not the shroom. A veto forces `
 
 - The `obj_monster_shroom` instance asking whether to hide. Read its position or state to veto selectively.
 
+> [!IMPORTANT]
+> Hot path. This guard fires once per unpaused frame for every shroom monster whose state is `MushroomState.Idle`, `MushroomState.Walk`, or `MushroomState.Shell`. Make the callback's first check its cheapest early-exit.
+
 ## Usage
 
 ```gml
@@ -31,6 +34,10 @@ function shroom_spotter_monster_shroom_should_hide(_ctx) {
     // A veto means "do not hide": should_hide() returns false and the shroom
     // stays visible. undefined/true falls through to the engine's normal
     // distance check.
+    // HOT PATH: once per unpaused frame per shroom monster in
+    // MushroomState.Idle, MushroomState.Walk, or MushroomState.Shell. Make
+    // your first check the cheapest one and get out early.
+    if (!__shroom_spotter_runtime().enabled) return undefined;
     return false; // shrooms never hide from us
 }
 
@@ -44,6 +51,6 @@ mmapi_guard("monster.shroom.should_hide", shroom_spotter_monster_shroom_should_h
 
 ## See Also
 
-- [monster.step_begin](monster.step_begin.md) - This hook fires for every monster, every frame, right after the aggro update.
+- [monster.step_begin](monster.step_begin.md) - This hook fires for every monster, every unpaused frame, right after the aggro update.
 - [monster.spirit_projectile.step](monster.spirit_projectile.step.md) - This hook is the other per-species monster guard, which lets you destroy spirit projectiles mid-flight.
 - [monster.spawn](monster.spawn.md) - Move, replace, or cancel a monster spawn.

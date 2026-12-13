@@ -29,7 +29,7 @@ Guard on the tarball's `target` (`CombatTarget.Player` is an incoming hit on the
 > This is an in-place filter: the return value is discarded. Mutate the value you are given. Never build a replacement.
 
 > [!IMPORTANT]
-> Hot path. This filter runs for every active `can_hurt` tarball, every unpaused frame. Make the callback's first check its cheapest early-exit.
+> Hot path. This filter fires once per unpaused frame for every active `can_hurt` tarball. Make the callback's first check its cheapest early-exit.
 
 ## Usage
 
@@ -45,7 +45,8 @@ function harvest_sweep_combat_tarball_grid(_value, _ctx) {
     //   .can_chop_grid_objects    - set true: the swing chops grid nodes.
     //   .can_destroy_grid_objects - set true: the swing destroys grid nodes.
     // _ctx is undefined.
-    // HOT PATH: every active can_hurt tarball, every unpaused frame.
+    // HOT PATH: once per active can_hurt tarball per unpaused frame. Make your
+    // first check the cheapest one and get out early.
     if (_value.target == CombatTarget.Player) return; // incoming hit, not ours
     _value.can_pick_grid_objects = true; // weapon swings now forage
     // no return statement - the game keeps reading the same instance

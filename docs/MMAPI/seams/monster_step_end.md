@@ -1,6 +1,6 @@
 # Seam: monster_step_end
 
-Emits once per monster per frame, after the engine's last renderable write of the end step.
+Emits once per monster per unpaused frame, after the engine's last renderable write of the end step.
 
 `monster_step_end` is a **template seam** (`op = "emit"`). It feeds [monster.step_end](../hooks/monster.step_end.md). Mod authors never write seams. You register handlers for the hooks they dispatch. See [Seams](../SEAMS.md).
 
@@ -21,7 +21,7 @@ The generated emit lands at the end of `par_monster`'s end step, after the engin
 
 The end step is not a draw event, so the engine's draw state is unavailable there. A draw call from a handler throws, and the dispatcher's catch logs it as a handler failure. The site suits renderables a mod owns on the instance, whose fields the engine reads when it draws.
 
-Because `par_monster` is the parent of every monster, this one edit fires for every monster, every frame. The hook is a hot path, and handlers must be cheap. With zero handlers the emit early-outs on an empty registry.
+Because `par_monster` is the parent of every monster, this one edit fires for every monster. `par_monster`'s end step has no pause check of its own. Each monster object defines its own end step, which returns while `game_paused()` holds before it runs the inherited event, so the emit fires on unpaused frames only. The hook is a hot path, and handlers must be cheap. With zero handlers the emit early-outs on an empty registry.
 
 ## See Also
 
