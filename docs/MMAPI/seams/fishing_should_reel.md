@@ -24,7 +24,7 @@ The replacement evaluates the pristine input expression once into `__mmapi_fishi
 
 A final true value enters the original block without replacing any of it: the retract sound, Caught/Missed notification, celebration/essence/size blackboard writes, bite-timer reset, and player and bobber Reel transitions remain engine-owned. A final false value stays in Wait. This lets a mod request an automatic catch while the bite timer is active without reproducing the catch pipeline.
 
-With zero handlers the filter returns the captured input result unchanged, so the seam is behaviorally identical to pristine. The dispatch runs every frame while the nested fishing FSM waits for a fish, so handlers should keep their first test cheap.
+With zero handlers the filter returns the captured input result unchanged, so the seam is behaviorally identical to pristine. The dispatch runs on every step of `FishingState.Wait`, so handlers should keep their first test cheap.
 
 ## See Also
 

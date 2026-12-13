@@ -227,4 +227,4 @@ save_json_file(path, { count: 3, name: "ok" }); // right: numbers, strings, bool
 
 ### Hot Hooks Need a Cheap First Check
 
-Some hooks fire per instance per frame. Make your handler's first check the cheapest one and exit early. See [Hooks](HOOKS.md#hot-hooks).
+Some hooks dispatch on every frame while a condition holds. Make your handler's first check the cheapest one and exit early. See [Hooks](HOOKS.md#hot-hooks).

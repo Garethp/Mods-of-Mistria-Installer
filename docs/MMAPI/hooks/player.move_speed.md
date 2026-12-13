@@ -20,6 +20,9 @@ Fires at the end of the player's move speed computation, after the status effect
 - `player` - the `Ari` struct whose speed is being computed.
 - `on_mount` - whether the speed is being computed for mounted movement, as passed into the computation.
 
+> [!IMPORTANT]
+> Hot path. This filter fires on every step of `PlayerState.Default` and of `PlayerState.MountDefault`, whether or not the player is moving. Make the callback's first check its cheapest early-exit.
+
 ## Usage
 
 ```gml
@@ -30,6 +33,9 @@ function swift_boots_player_move_speed(_value, _ctx) {
     // _ctx is { player, on_mount }.
     //   .player   - the Ari struct.
     //   .on_mount - true when the speed is for mounted movement.
+    // HOT PATH: once per player state step while the player is in
+    // PlayerState.Default or PlayerState.MountDefault. Make your first check
+    // the cheapest one and get out early.
     if (_value == undefined) return undefined; // test undefined BEFORE anything else
     if (_ctx.on_mount) return undefined; // leave mount speed alone
     return _value * 1.25; // a permanent 25% spring in Ari's step

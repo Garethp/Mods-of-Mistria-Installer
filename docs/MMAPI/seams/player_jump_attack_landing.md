@@ -18,13 +18,13 @@ Filters whether the jump attack may land, once for each corner of the player's b
 
 ## The Edit
 
-`can_down_smash_on_pos()` is a function the Jump state declares in its create and calls from its step, once per frame after the jump's peak once the player has pressed the attack input during the jump. It first refuses a landing over a monster or NPC, then returns `owner.check_bbox_at_point()` over the player's position with a corner predicate. The predicate looks up the corner's grid node, returns `false` for a corner outside the grid, and otherwise returns whether the node is neither collideable nor water. `check_bbox_at_point()` combines the four corners with `&&`, so the attack lands only when every corner passes.
+`can_down_smash_on_pos()` is a function the Jump state declares in its create and calls from its step, once per step while the jump is near or past its peak, the Jump Attack perk is set, and the player has pressed the attack input during the jump with a weapon held and no animal carried. It first refuses a landing over a monster or NPC, then returns `owner.check_bbox_at_point()` over the player's position with a corner predicate. The predicate looks up the corner's grid node, returns `false` for a corner outside the grid, and otherwise returns whether the node is neither collideable nor water. `check_bbox_at_point()` combines the four corners with `&&`, so the attack lands only when every corner passes.
 
 The replacement keeps the node lookup and the return for a corner outside the grid. It evaluates the pristine expression once into `__mmapi_landing_ok`, filters that boolean through `mmapi_apply_filters("player.jump_attack_landing", ...)` with the corner's position, node index, collision flag, and a water boolean, and returns the final value. The monster and NPC refusal runs before the corner pass and never dispatches. A catch at the site leaves the pristine value in place when context construction or dispatch fails.
 
 The ctx carries the water test as a boolean rather than the terrain kind value. `TerrainKind` is a native enum with no declaration in the GML tree.
 
-With zero handlers the filter returns the pristine expression unchanged, so the landing test refuses the same corners as pristine. The dispatch runs for at most four corners on each frame the test runs, and `check_bbox_at_point()` stops at the first failing corner, so a refused landing dispatches about once per frame from the jump's peak until the jump ends.
+With zero handlers the filter returns the pristine expression unchanged, so the landing test refuses the same corners as pristine. The dispatch runs for at most four corners on each step the test runs, and `check_bbox_at_point()` stops at the first failing corner, so a refused test dispatches only for the corners up to that one.
 
 ## See Also
 

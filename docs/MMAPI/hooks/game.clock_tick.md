@@ -6,11 +6,11 @@ Know every frame the game clock ticks, even while paused.
 
 ## Contract
 
-Fires at the top of `Clock.update()` every frame, before game seconds are buffered. ctx is the `Clock` struct. Fires even while the game is paused or time is stopped.
+Fires at the top of `Clock.update()`, before game seconds are buffered. ctx is the `Clock` struct.
 
 | | |
 | --- | --- |
-| **Fires** | At the top of `Clock.update()`, every frame, before game seconds are buffered. |
+| **Fires** | At the top of `Clock.update()` on every frame while a save is loaded, before game seconds are buffered. |
 | **ctx** | The `Clock` struct. |
 | **Kind contract** | The callback observes the moment. Its return value is ignored. |
 
@@ -18,8 +18,8 @@ Fires at the top of `Clock.update()` every frame, before game seconds are buffer
 
 - ctx - the engine's `Clock` struct itself, the object whose `update()` is running. Read the clock's state directly from it (e.g. `ctx.time_stopped`).
 
-> [!NOTE]
-> This is the framework's per-frame heartbeat: it fires every frame regardless of `game_paused()` or the clock's `time_stopped`, so it is the place for work that must keep running while the game world is frozen. Keep the handler's first check its cheapest early-exit.
+> [!IMPORTANT]
+> Hot path. This event fires once per frame while a save is loaded, including frames on which the game is paused or time is stopped. Make the callback's first check its cheapest early-exit.
 
 ## Usage
 
@@ -29,8 +29,8 @@ Fires at the top of `Clock.update()` every frame, before game seconds are buffer
 function clock_watcher_game_clock_tick(_ctx) {
     // _ctx is the Clock struct whose update() is running.
     //   read clock state from it directly, e.g. _ctx.time_stopped.
-    // Fires every frame, even while paused or time-stopped. Make your first
-    // check the cheapest one and get out early.
+    // HOT PATH: once per frame while a save is loaded. Make your first check
+    // the cheapest one and get out early.
     if (!__clock_watcher_runtime().enabled) return;
     // your per-frame code here
 }

@@ -25,4 +25,4 @@ Because the filter runs after the engine's own gating, a handler that returns `0
 ## See Also
 
 - [clock.time_advance](../hooks/clock.time_advance.md) - This is the hook that this seam dispatches.
-- [game_clock_tick](game_clock_tick.md) - This is the other seam in `Clock.gml`. It is the unconditional every-frame tick at the head of the same function.
+- [game_clock_tick](game_clock_tick.md) - This is the other seam in `Clock.gml`. It is the every-frame tick at the head of the same function, ahead of the pause and time-stop gating.

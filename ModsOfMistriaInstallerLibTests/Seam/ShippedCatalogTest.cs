@@ -291,6 +291,203 @@ public class ShippedCatalogTest
         Assert.That(problems, Is.Empty, string.Join("\n", problems));
     }
 
+    [Test]
+    public void ShouldListEveryHotHookPageInTheHotHooksIndex()
+    {
+        // HOOKS.md lists the hooks whose pages carry the hot path callout, and
+        // that list is what gets read again when the engine changes. A page
+        // that gains or loses the callout without its row leaves the list
+        // wrong, so the two are held equal in both directions. Each row names
+        // the page it links.
+        var repoRoot = FindRepoRoot();
+        if (repoRoot is null)
+            Assert.Ignore("docs/MMAPI not found - running outside the repo checkout");
+
+        var docsRoot = Path.Combine(repoRoot!, "docs", "MMAPI");
+        var marked = Directory.GetFiles(Path.Combine(docsRoot, "hooks"), "*.md")
+            .Where(page => HotPathCallouts(page).Count > 0)
+            .Select(page => Path.GetFileNameWithoutExtension(page))
+            .ToHashSet();
+        var index = HotHooksIndex(Path.Combine(docsRoot, "HOOKS.md"));
+        var listed = index.Select(row => row.Hook).ToList();
+
+        Assert.That(listed, Is.Not.Empty, "HOOKS.md carries no Hot Hooks index");
+
+        List<string> problems = [];
+        foreach (var (text, hook) in index.Where(row => row.Text != row.Hook))
+            problems.Add($"{hook}: the Hot Hooks row links this page under the name {text}");
+        foreach (var hook in listed.GroupBy(h => h).Where(g => g.Count() > 1).Select(g => g.Key))
+            problems.Add($"{hook}: listed more than once in the Hot Hooks index");
+        foreach (var hook in marked.Except(listed).Order(StringComparer.Ordinal))
+            problems.Add($"{hook}: the page carries the hot path callout and the Hot Hooks index has no row for it");
+        foreach (var hook in listed.Except(marked).Order(StringComparer.Ordinal))
+            problems.Add($"{hook}: the Hot Hooks index lists it and the page carries no hot path callout");
+
+        Assert.That(problems, Is.Empty, string.Join("\n", problems));
+    }
+
+    [Test]
+    public void ShouldCloseTheCatalogDocOfEveryHotHookWithTheHotPathWords()
+    {
+        // The catalog's doc line for a hook closes with the hot path words
+        // when the hook's page carries the callout. The two are held equal in
+        // both directions, so the catalog and the pages name the same hooks.
+        // The wording before those words is not held.
+        var repoRoot = FindRepoRoot();
+        if (repoRoot is null)
+            Assert.Ignore("docs/MMAPI not found - running outside the repo checkout");
+
+        var hooksDir = Path.Combine(repoRoot!, "docs", "MMAPI", "hooks");
+        var marked = Directory.GetFiles(hooksDir, "*.md")
+            .Where(page => HotPathCallouts(page).Count > 0)
+            .Select(page => Path.GetFileNameWithoutExtension(page))
+            .ToHashSet();
+        var closed = _catalog.HookDeclarations
+            .Where(d => d.Doc.EndsWith(HotPathDocClosing, StringComparison.Ordinal))
+            .Select(d => d.Name)
+            .ToHashSet();
+
+        List<string> problems = [];
+        foreach (var hook in marked.Except(closed).Order(StringComparer.Ordinal))
+            problems.Add($"{hook}: the page carries the hot path callout and the catalog doc does not close with \"{HotPathDocClosing}\"");
+        foreach (var hook in closed.Except(marked).Order(StringComparer.Ordinal))
+            problems.Add($"{hook}: the catalog doc closes with \"{HotPathDocClosing}\" and the page carries no hot path callout");
+
+        Assert.That(problems, Is.Empty, string.Join("\n", problems));
+    }
+
+    [Test]
+    public void ShouldKeepEveryHotPathCalloutInTheStandardForm()
+    {
+        // A mod author finds the hot hooks by one callout, so the callout has
+        // one form. It opens an IMPORTANT block of its own with the words
+        // "Hot path.", says how often the hook fires, and closes by telling the
+        // handler where its cheapest check goes. That closing sentence may add
+        // one more instruction after ", and". A page carries it once.
+        var repoRoot = FindRepoRoot();
+        if (repoRoot is null)
+            Assert.Ignore("docs/MMAPI not found - running outside the repo checkout");
+
+        var hooksDir = Path.Combine(repoRoot!, "docs", "MMAPI", "hooks");
+
+        List<string> problems = [];
+        foreach (var page in Directory.GetFiles(hooksDir, "*.md").Order(StringComparer.Ordinal))
+        {
+            var callouts = HotPathCallouts(page);
+            if (callouts.Count == 0) continue;
+
+            var where = Path.GetFileName(page);
+            if (callouts.Count > 1)
+                problems.Add($"{where}: carries {callouts.Count} hot path callouts");
+            foreach (var (beforeMarker, marker, line, _) in callouts)
+            {
+                if (marker != "> [!IMPORTANT]")
+                    problems.Add($"{where}: the hot path line does not open an IMPORTANT callout");
+                else if (beforeMarker.TrimStart().StartsWith('>'))
+                    problems.Add($"{where}: the IMPORTANT marker continues the blockquote above it, so it does not open a callout");
+                if (!HotPathFormPattern.IsMatch(line))
+                    problems.Add($"{where}: the hot path line is not in the standard form: {line}");
+            }
+        }
+
+        Assert.That(problems, Is.Empty, string.Join("\n", problems));
+    }
+
+    [Test]
+    public void ShouldPlaceEveryHotPathCalloutDirectlyBeforeUsage()
+    {
+        // The callout closes the Contract section on every page that carries
+        // it, so a reader looks in one place to learn whether a hook is hot.
+        // Nothing sits between it and the Usage heading, a code block included.
+        var repoRoot = FindRepoRoot();
+        if (repoRoot is null)
+            Assert.Ignore("docs/MMAPI not found - running outside the repo checkout");
+
+        var hooksDir = Path.Combine(repoRoot!, "docs", "MMAPI", "hooks");
+
+        List<string> problems = [];
+        foreach (var page in Directory.GetFiles(hooksDir, "*.md").Order(StringComparer.Ordinal))
+        {
+            foreach (var (_, _, _, below) in HotPathCallouts(page))
+            {
+                if (below != "## Usage")
+                    problems.Add($"{Path.GetFileName(page)}: the hot path callout is followed by \"{below}\" and not by the Usage heading");
+            }
+        }
+
+        Assert.That(problems, Is.Empty, string.Join("\n", problems));
+    }
+
+    // A blockquote line that opens with the hot path words counts as the
+    // callout whatever its case, spacing, hyphen, emphasis or plural, at any
+    // indent or blockquote depth, and when it shares a line with a callout
+    // marker. A variant of the callout is then reported for its form and is
+    // not read as a page without one.
+    private static readonly Regex HotPathLinePattern = new(
+        @"^\s*(?:>\s*)+(?:\[![a-z]+\]\s*)?[*_]*hot[\s_-]*paths?\b", RegexOptions.IgnoreCase);
+
+    // The instruction after ", and" is one sentence. A period inside a name,
+    // such as a hook's, does not end it.
+    private static readonly Regex HotPathFormPattern = new(
+        @"^> Hot path\. \S.*\. Make the callback's first check its cheapest early-exit(?:, and [^.]+(?:\.[^\s.][^.]*)*)?\.$");
+
+    // A row counts when its link is in bold, opens with ./ or carries an
+    // anchor, so a row in one of those shapes is still held to its page.
+    private static readonly Regex HotHooksRowPattern = new(
+        @"^\|\s*(?:\*\*|__)?\[([^\]]+)\]\((?:\./)?hooks/([^)#\s]+)\.md(?:#[^)\s]*)?\)");
+
+    private const string HotPathDocClosing = "Hot path. Keep handlers cheap.";
+
+    // The hot path lines of a hook page that sit outside code blocks. Each
+    // comes with the two lines above it and the next line below it that is
+    // not blank. They are read from the whole page, so a code fence counts
+    // as a line.
+    private static List<(string BeforeMarker, string Marker, string Line, string Below)> HotPathCallouts(string page)
+    {
+        var lines = File.ReadLines(page).Select(line => line.TrimEnd()).ToList();
+        List<(string BeforeMarker, string Marker, string Line, string Below)> callouts = [];
+        var inCode = false;
+        for (var i = 0; i < lines.Count; i++)
+        {
+            if (lines[i].TrimStart().StartsWith("```", StringComparison.Ordinal))
+            {
+                inCode = !inCode;
+                continue;
+            }
+
+            if (inCode || !HotPathLinePattern.IsMatch(lines[i])) continue;
+
+            var below = lines.Skip(i + 1).FirstOrDefault(line => line.Length > 0) ?? "";
+            callouts.Add((i > 1 ? lines[i - 2] : "", i > 0 ? lines[i - 1] : "", lines[i], below));
+        }
+
+        return callouts;
+    }
+
+    // The table rows under the Hot Hooks heading, each as its link text and
+    // the hook whose page it links.
+    private static List<(string Text, string Hook)> HotHooksIndex(string hooksPage)
+    {
+        List<(string Text, string Hook)> hooks = [];
+        var inSection = false;
+        foreach (var line in DocProseLines(hooksPage))
+        {
+            var heading = DocHeadingPattern.Match(line);
+            if (heading.Success)
+            {
+                inSection = heading.Groups[1].Value == "Hot Hooks";
+                continue;
+            }
+
+            if (!inSection) continue;
+
+            var row = HotHooksRowPattern.Match(line);
+            if (row.Success) hooks.Add((row.Groups[1].Value, row.Groups[2].Value));
+        }
+
+        return hooks;
+    }
+
     private static readonly Regex DocLinkPattern = new(@"\]\(([^)#\s]*)(?:#([^)\s]+))?\)");
 
     private static readonly Regex DocHeadingPattern = new(@"^#{1,6}\s+(.*?)\s*$");

@@ -10,6 +10,8 @@ Fires wherever the engine reads a spell's mana cost: the `can_cast_spell` mana c
 
 One hook, four dispatch sites: return the same cost for a given spell at every site, or the menu will display a price that disagrees with what the cast actually deducts.
 
+The `can_cast_spell` mana check is the read that repeats, because the HUD's spell pin and `PlayerState.Default` both call `can_cast_spell()` for the pinned spell. The pin makes that call on every frame on which the HUD is set to show, and `PlayerState.Default` makes it on every step on which no animal is carried. The call does not reach the mana check while the player is mounted, or when a [spells.can_cast](spells.can_cast.md) handler claims the result.
+
 | | |
 | --- | --- |
 | **Fires** | At all four engine reads of a spell's mana cost: the can-cast check, the menu display, and both cast-state deductions. |
@@ -21,6 +23,9 @@ One hook, four dispatch sites: return the same cost for a given spell at every s
 
 - The spell id whose cost is being read.
 
+> [!IMPORTANT]
+> Hot path. This filter fires up to once per frame for the HUD's spell pin, and up to once more on every step of `PlayerState.Default`, while a spell is pinned and the player is not mounted, because both run the `can_cast_spell` mana check. Make the callback's first check its cheapest early-exit.
+
 ## Usage
 
 ```gml
@@ -31,6 +36,9 @@ function mana_miser_spells_cost(_value, _ctx) {
     // _ctx is the spell id whose cost is being read.
     // Fires at four sites (check, menu, both deductions) - return the
     // same cost everywhere so the display matches the deduction.
+    // HOT PATH: up to once per frame, and up to once more per step of
+    // PlayerState.Default, while a spell is pinned and the player is not
+    // mounted. Make your first check the cheapest one and get out early.
     if (_value == undefined) return undefined; // test undefined BEFORE anything else
     return _value * 0.5; // half price: check, menu, and both deductions agree
 }

@@ -38,5 +38,5 @@ mmapi_filter("audio.music_selector", deep_cuts_audio_music_selector);
 
 ## See Also
 
-- [audio.play_guard](audio.play_guard.md) - Block any sound effect before it plays.
+- [audio.play_guard](audio.play_guard.md) - Block any sound before it plays.
 - [dungeon.floor_enter](dungeon.floor_enter.md) - Know when a dungeon floor is entered.

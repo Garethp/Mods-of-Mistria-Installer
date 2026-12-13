@@ -18,7 +18,7 @@ Filters the player's computed swim speed at the return of `get_swim_speed()`.
 
 ## The Edit
 
-The generated dispatch lands at the very end of `Ari.get_swim_speed()`, after the fast/slow stroke branch (`HUMAN_SWIM_FAST` with the Hasty infusion and Speedy status effect folded in, or bare `HUMAN_SWIM_SLOW`) and immediately before `return spd;`. It reassigns `spd = mmapi_apply_filters("player.swim_speed", spd, { player: self })` under the uniform try/catch shape, so a filter sees the fully computed swim speed and its return is exactly what the function hands back to the swim states. The Swim state's per-frame movement and the Underwater state's half-speed magnetic pull both call it.
+The generated dispatch lands at the very end of `Ari.get_swim_speed()`, after the fast/slow stroke branch (`HUMAN_SWIM_FAST` with the Hasty infusion and Speedy status effect folded in, or bare `HUMAN_SWIM_SLOW`) and immediately before `return spd;`. It reassigns `spd = mmapi_apply_filters("player.swim_speed", spd, { player: self })` under the uniform try/catch shape, so a filter sees the fully computed swim speed and its return is exactly what the function hands back to the swim states. The Swim state's per-step movement and the Underwater state's half-speed magnetic pull both call it.
 
 The locator is a structural target rather than a pristine-context anchor: the insertion point is matched token-wise inside `get_swim_speed`, so it is immune to whitespace and comment drift around the return.
 

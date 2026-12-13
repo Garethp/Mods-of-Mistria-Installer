@@ -10,10 +10,15 @@ Fires in `ari_eligible_for_date(npc, time_to_check)` (`Dates.gml`), once per eli
 
 Return `0` to remove the per NPC cooldown. This does not allow a second date on the same day. A separate engine clause beside the cooldown rejects any date whose timestamp matches an existing history entry, and `CALENDAR.time` advances a whole day at a time, so every date taken on one day carries the same timestamp. That clause is not scoped to an NPC either, so once any date is taken, no further date is possible that day whatever this hook returns. A non-numeric return is dropped with a rate-limited warning and the vanilla cooldown applies.
 
-Eligibility gates whether the Date option appears at all, so this hook runs upstream of [date.run](date.run.md) and fires from the talk menu and the date eligibility UI.
+Eligibility gates whether the Date option appears at all, so this hook runs upstream of [date.run](date.run.md). The engine checks eligibility from two places, the player's interactable scan and the end-of-day calendar.
 
-> [!WARNING]
-> This is a hot hook that may fire repeatedly. Keep the handler cheap, return early, and never log or read from a file inside it without latching.
+Before it measures distance, the scan tests every interactable inside its detection box and stops at the first interaction each one has available. The box reaches `interaction/detection_radius` pixels each way from a point `interaction/nudge_distance` pixels ahead of the player in the direction the player faces. An NPC who can go on dates lists the date invitation after talk, quest turn-in, proposal, family planning, and gift, so the scan checks eligibility for that NPC whenever none of those is available.
+
+While the player is mounted, talk, quest turn-in, and gift are all unavailable, so the scan checks eligibility for every such NPC in the box unless an engagement ring or mystical feather in hand makes a proposal or family planning available. On foot, talk closes for an NPC once a conversation has cleared that NPC's talk flag.
+
+Unless Fire Breath is active, the scan then tests every interaction of the interactable it selects, so it checks eligibility for a selected NPC who can go on dates whatever that NPC's other interactions are.
+
+At the end of a day whose next day is a date day, the calendar checks that day's eligibility for each NPC who can go on dates, and when any of them is eligible it checks each of them a second time.
 
 | | |
 | --- | --- |
@@ -27,6 +32,9 @@ Eligibility gates whether the Date option appears at all, so this hook runs upst
 - `npc` - the `NpcId` whose eligibility is being checked.
 - `time_to_check` - the calendar time the check is for, defaulting to `CALENDAR.time`.
 
+> [!IMPORTANT]
+> Hot path. This filter fires up to once per player state step for each NPC who can go on dates inside the interactable scan's detection box, and up to once more for whichever of them the scan selects, while the player is in `PlayerState.Default`, `PlayerState.Swim`, or `PlayerState.MountDefault`. Make the callback's first check its cheapest early-exit, and never log or read from a file inside it without latching.
+
 ## Usage
 
 ```gml
@@ -34,14 +42,20 @@ Eligibility gates whether the Date option appears at all, so this hook runs upst
 // or undefined to keep the current value (the vanilla six days, or another
 // mod's earlier replacement).
 function frequent_dates_date_cooldown(_value, _ctx) {
-    return days(1); // one day between dates with the same NPC
+    // HOT PATH: up to once per player state step per NPC who can go on dates
+    // inside the interactable scan's detection box, and up to once more for
+    // whichever of them the scan selects, while the player is in
+    // PlayerState.Default, PlayerState.Swim, or PlayerState.MountDefault. Make
+    // your first check the cheapest one and get out early.
+    if (_ctx.npc != NpcId.Celine) return undefined; // keep the current value
+    return days(1); // one day between dates with Celine
 }
 
 // Inside your latched register function (see Mod Anatomy):
 mmapi_filter("date.cooldown", frequent_dates_date_cooldown);
 ```
 
-`days(n)` is the engine's own conversion to game seconds, so express durations with it rather than raw numbers. Gate on `_ctx.npc` to shorten the cooldown for one partner and leave the rest vanilla.
+`days(n)` is the engine's own conversion to game seconds, so express durations with it rather than raw numbers. The gate on `_ctx.npc` shortens the cooldown for one partner and leaves every other NPC at the current value.
 
 ## Interactions
 

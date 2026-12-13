@@ -43,9 +43,9 @@
 // already-overridden hook warns naming both mods, since only the first
 // non-undefined result wins.
 //
-// Hot-path disciplines, since monster.step_begin runs per monster per frame:
-// dispatch does one registry lookup by hook name, missing and empty hooks
-// return immediately, and the engine never allocates ctx structs.
+// Hot-path disciplines, since monster.step_begin runs per monster per unpaused
+// frame: dispatch does one registry lookup by hook name, missing and empty
+// hooks return immediately, and the engine never allocates ctx structs.
 //
 // Error isolation: every handler call sits in a plain try/catch at the call
 // site. A failure increments the owning mod's error count, logs a rate-limited

@@ -47,4 +47,4 @@ mmapi_filter("dialogue.npc_blip", voice_tuner_dialogue_npc_blip);
 
 - [dialogue.speaker](dialogue.speaker.md) - Swap the speaker a textbox shows.
 - [dialogue.line](dialogue.line.md) - Reword any dialogue line before the textbox shows it.
-- [audio.play_guard](audio.play_guard.md) - Block any sound effect before it plays.
+- [audio.play_guard](audio.play_guard.md) - Block any sound before it plays.

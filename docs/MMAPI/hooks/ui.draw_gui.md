@@ -6,7 +6,7 @@ React to every GUI draw with your own overlay.
 
 ## Contract
 
-Fires on every GUI draw, right after `ANCHOR.on_draw_gui()`. ctx is the display's `asset_resize()` value, the same argument `ANCHOR.on_draw_gui()` received.
+Fires in the display's GUI draw, right after `ANCHOR.on_draw_gui()`. ctx is the display's `asset_resize()` value, the same argument `ANCHOR.on_draw_gui()` received.
 
 The callback runs inside the same GUI draw pass, after the anchor has drawn the game's UI, so anything you draw lands on top of it.
 
@@ -20,6 +20,9 @@ The callback runs inside the same GUI draw pass, after the anchor has drawn the 
 
 - The display's `asset_resize()` value, the same argument `ANCHOR.on_draw_gui()` just received.
 
+> [!IMPORTANT]
+> Hot path. This event fires once per GUI draw. Make the callback's first check its cheapest early-exit.
+
 ## Usage
 
 ```gml
@@ -30,6 +33,9 @@ function hud_painter_ui_draw_gui(_ctx) {
     // ANCHOR.on_draw_gui() just received.
     // You are inside the GUI draw pass, after the game's UI has drawn:
     // draw your overlay here and it lands on top.
+    // HOT PATH: once per GUI draw. Make your first check the cheapest one and
+    // get out early.
+    if (!__hud_painter_runtime().enabled) return;
 }
 
 // inside your latched register function (see Mod Anatomy):

@@ -6,7 +6,7 @@ Change whether the player reels from the fishing Wait state this frame.
 
 ## Contract
 
-Fires every step of the player fishing FSM's `FishingState.Wait`, after bite notification handling and before the retract sound, caught/missed handling, and Reel transitions. The filtered value is whether the normal charged or repeated tool input requested a reel. ctx is `{ bite_active }`. Return a replacement boolean, or `undefined` to keep the current value.
+Fires in the player fishing FSM's `FishingState.Wait`, after bite notification handling and before the retract sound, caught/missed handling, and Reel transitions. The filtered value is whether the normal charged or repeated tool input requested a reel. ctx is `{ bite_active }`. Return a replacement boolean, or `undefined` to keep the current value.
 
 The final true value runs the complete vanilla reel block. While `bite_active` is true that block catches the fish, fills the fishing FSM's celebration data, clears the bite timer, and starts the player and bobber Reel states. Without an active bite it takes the normal Missed path. A final false value remains in Wait, even when the player supplied reel input.
 
@@ -17,11 +17,12 @@ The final true value runs the complete vanilla reel block. While `bite_active` i
 | **ctx** | `{ bite_active }` |
 | **Kind contract** | The callback receives the current boolean and returns a replacement, or `undefined` to keep the current value. |
 
-This is a hot hook while the player waits for a fish. Put the cheapest test first and avoid logging on every dispatch.
-
 ### The ctx struct
 
 - `bite_active` - `true` while a bite is live, which the seam reads as `FISHING.bite_timer > 0` at the dispatch. A true value with the bite live catches the fish, and a true value without one takes the Missed path.
+
+> [!IMPORTANT]
+> Hot path. This filter fires on every step of `FishingState.Wait`, for as long as the player waits on a cast line. Make the callback's first check its cheapest early-exit, and do not log on every dispatch.
 
 ## Usage
 
@@ -29,6 +30,9 @@ This is a hot hook while the player waits for a fish. Put the cheapest test firs
 // fishing.should_reel is a FILTER: you receive (value, ctx) and return a
 // replacement, or undefined to keep the game's value.
 function auto_reel_fishing_should_reel(_value, _ctx) {
+    // HOT PATH: once per player state step while the fishing state is
+    // in FishingState.Wait. Make your first check the cheapest one and
+    // get out early.
     // Preserve ordinary input, but request a reel as soon as a bite is active.
     if (_ctx.bite_active == true) return true;
     return undefined;

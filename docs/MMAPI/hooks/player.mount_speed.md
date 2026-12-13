@@ -19,6 +19,9 @@ Fires in the player's move speed computation, only when the speed is being compu
 
 - `player` - the `Ari` struct whose speed is being computed. Read `ctx.player.run_toggle` to tell walk from run, and `ctx.player.mount` for the mount's Animal struct. The mount's kind and variant are cosmetic only, since the engine never varies mount speed by mount.
 
+> [!IMPORTANT]
+> Hot path. This filter fires on every step of `PlayerState.MountDefault`, whether or not the player is moving. Make the callback's first check its cheapest early-exit.
+
 ## Usage
 
 ```gml
@@ -30,6 +33,9 @@ function destrier_player_mount_speed(_value, _ctx) {
     //   .player            - the Ari struct.
     //   .player.run_toggle - true for the run gait, false for the walk.
     //   .player.mount      - the mount's Animal struct (cosmetic identity).
+    // HOT PATH: once per player state step while the player is in
+    // PlayerState.MountDefault. Make your first check the cheapest one and
+    // get out early.
     if (_value == undefined) return undefined; // test undefined BEFORE anything else
     if (!_ctx.player.run_toggle) return undefined; // leave the walk alone
     return 5.0; // an absolute run base for a custom steed. MineTime and

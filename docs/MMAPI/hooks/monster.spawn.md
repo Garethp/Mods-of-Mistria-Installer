@@ -58,4 +58,4 @@ mmapi_filter("monster.spawn", spawn_warden_monster_spawn);
 
 - [monster.death](monster.death.md) - This hook is the other end of a monster's life.
 - [fsm.transition](fsm.transition.md) - This filter is the other cancel-switch filter. It redirects or cancels state transitions.
-- [monster.step_begin](monster.step_begin.md) - This hook fires for every monster, every frame, once it exists.
+- [monster.step_begin](monster.step_begin.md) - This hook fires for every monster, every unpaused frame, once it exists.

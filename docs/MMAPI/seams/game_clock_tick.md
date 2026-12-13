@@ -19,7 +19,7 @@ Emits the every-frame clock tick from the head of `Clock.update()`.
 
 The generated dispatch lands at the head of `Clock.update()`, before the engine buffers any game seconds. It calls `mmapi_emit("game.clock_tick", self)` in the uniform try/catch shape, handing handlers the live `Clock` struct once per frame.
 
-`update()` runs every frame regardless of game state (the pause and time-stop gating happens later in the function, where the advance is computed), so the hook fires even while the game is paused or time is stopped. With zero handlers the seam is behaviorally identical to pristine: the emit early-outs on an empty registry.
+`update()` is called only from the `Game` object's begin step, so it runs on every frame while a save is loaded and never on the title screen. The pause and time-stop gating happens later in the function, where the advance is computed, so the hook fires even while the game is paused or time is stopped. With zero handlers the seam is behaviorally identical to pristine: the emit early-outs on an empty registry.
 
 ## See Also
 

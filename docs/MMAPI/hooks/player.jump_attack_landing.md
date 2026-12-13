@@ -6,25 +6,25 @@ Change where the jump attack may land.
 
 ## Contract
 
-Fires inside the Jump Attack perk's landing test, once per corner of the player's bounding box, on each frame after a jump's peak, after the player has pressed the attack input during the jump. The filtered value is whether that corner's grid node lets the jump attack land. ctx is `{ x, y, node, collideable, water }`. Return a replacement boolean, or `undefined` to keep the current value.
+Fires inside the Jump Attack perk's landing test, once per corner of the player's bounding box. The filtered value is whether that corner's grid node lets the jump attack land. ctx is `{ x, y, node, collideable, water }`. Return a replacement boolean, or `undefined` to keep the current value.
 
 The attack lands only when every corner's final value is `true`.
 
 | | |
 | --- | --- |
-| **Fires** | Inside the landing test of `PlayerState.Jump`, once per corner of the player's bounding box, on each frame after the jump's peak once the player has pressed the attack input during the jump. |
+| **Fires** | Inside the landing test of `PlayerState.Jump`, once per corner of the player's bounding box, on each step while the jump is near or past its peak, the Jump Attack perk is set, and the player has pressed the attack input during the jump with a weapon held and no animal carried. |
 | **Value** | Whether the corner's grid node lets the jump attack land. |
 | **ctx** | `{ x, y, node, collideable, water }` |
 | **Kind contract** | The callback receives the current boolean and returns a replacement, or `undefined` to keep the current value. |
 
-The test runs while the player has the Jump Attack perk set, holds a weapon, and has pressed the attack input during the jump. It runs on every frame from the jump's peak until the attack lands or the jump ends, so this is not a hot path.
+The test runs only while the player has the Jump Attack perk set and a jump attack is pending. Once the player has pressed the attack input during the jump, or shortly before it through the input buffer, while Fire Breath is not running, the jump attack becomes pending on the first airborne step on which no cutscene is running, a weapon is held, and no animal is carried. It stays pending for the rest of the jump. From the step on which the jump's upward speed drops below one pixel per step, shortly before the peak, the test runs on every step until the attack lands or the jump ends.
 
 | Case | What Happens |
 | --- | --- |
-| A monster or NPC is under the player. | The frame is refused before any corner is tested, and the hook does not fire on that frame. |
-| A corner lies outside the grid. | That corner fails before dispatch, and the engine tests no further corners on that frame. |
-| A corner's final value is `false`. | The engine tests no further corners on that frame, so a refused landing dispatches about once per frame for the rest of the jump. |
-| Every corner's final value is `true`. | The attack enters on that frame, where the player is along the jump's arc, not at the jump's destination. With a handler that allows water, a jump from the shore lands in the first open water past the shoreline. |
+| A monster or NPC is under the player. | The step's test is refused before any corner is tested, and the hook does not fire on that step. |
+| A corner lies outside the grid. | That corner fails before dispatch, and the engine tests no further corners on that step. |
+| A corner's final value is `false`. | The engine tests no further corners on that step, so a refused test dispatches only for the corners up to that one. |
+| Every corner's final value is `true`. | The attack enters on that step, where the player is along the jump's arc, not at the jump's destination. With a handler that allows water, a jump from the shore lands in the first open water past the shoreline. |
 | The attack ends on a water node. | The player exits into `PlayerState.Swim` instead of `PlayerState.Default`. |
 
 ### The ctx struct
@@ -37,7 +37,10 @@ The test runs while the player has the Jump Attack perk set, holds a weapon, and
 ### The value
 
 - The value starts `true` for a node that is neither collideable nor water, and `false` otherwise.
-- The engine combines the four corners with `&&`, so the first `false` refuses the landing on that frame and ends that frame's corner tests.
+- The engine combines the four corners with `&&`, so the first `false` refuses the landing on that step and ends that step's corner tests.
+
+> [!IMPORTANT]
+> Hot path. This filter fires up to four times on every step of `PlayerState.Jump`, once for each corner of the player's bounding box, while the jump is near or past its peak, the Jump Attack perk is set, and the player has pressed the attack input during the jump with a weapon held and no animal carried. Make the callback's first check its cheapest early-exit.
 
 ## Usage
 
@@ -47,6 +50,11 @@ The test runs while the player has the Jump Attack perk set, holds a weapon, and
 function splashdown_player_jump_attack_landing(_value, _ctx) {
     // _value is whether this corner's node lets the jump attack land.
     // _ctx is { x, y, node, collideable, water }.
+    // HOT PATH: up to four per player state step while the player is in
+    // PlayerState.Jump, the jump is near or past its peak, the Jump Attack
+    // perk is set, and the player has pressed the attack input during the jump
+    // with a weapon held and no animal carried. Make your first check the
+    // cheapest one and get out early.
     // Let the attack land on open water. A collideable node stays refused.
     if (_ctx.water && !_ctx.collideable) return true;
     return undefined;

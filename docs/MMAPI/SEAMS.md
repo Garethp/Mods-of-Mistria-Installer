@@ -103,7 +103,7 @@ Every public hook gets one `[[hook]]` record. Keep declarations together before 
 [[hook]]
 name = "audio.play_guard"
 kind = "guard"
-doc  = "Fires at the top of TANGO.play(asset_name, ...), before a sound effect starts. ctx is { asset_name }. Return boolean false to suppress the sound; every other value allows."
+doc  = "Fires at the top of TANGO.play(asset_name, ...), before the sound starts. ctx is { asset_name }. Return boolean false to suppress the sound; every other value allows."
 ```
 
 | Field | Required | Meaning |

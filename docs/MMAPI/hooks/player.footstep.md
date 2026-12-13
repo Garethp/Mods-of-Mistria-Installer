@@ -142,5 +142,5 @@ The write applies to every footstep of that kind and lasts until the game restar
 
 ## See Also
 
-- [audio.play_guard](audio.play_guard.md) - Block any sound effect before it plays.
+- [audio.play_guard](audio.play_guard.md) - Block any sound before it plays.
 - [fsm.transition](fsm.transition.md) - Redirect or cancel any state transition in the game's shared FSMs.

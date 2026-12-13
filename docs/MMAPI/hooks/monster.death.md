@@ -45,4 +45,4 @@ mmapi_on("monster.death", trophy_hunter_monster_death);
 
 - [monster.spawn](monster.spawn.md) - This hook is the other end of a monster's life, where you move, replace, or cancel the spawn.
 - [combat.damage_resolved](combat.damage_resolved.md) - This hook fires for the hit that killed it, at resolution time.
-- [monster.step_begin](monster.step_begin.md) - This hook fires for every monster, every frame, while it lives.
+- [monster.step_begin](monster.step_begin.md) - This hook fires for every monster, every unpaused frame, while it lives.

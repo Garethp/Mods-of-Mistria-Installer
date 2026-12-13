@@ -17,9 +17,6 @@ The hook fires at two sites, listed under Where It Fires, and both hand the hand
 | **ctx** | `{ x, y, range_pattern, cardinal, item }` |
 | **Kind contract** | The callback receives the current value and returns a replacement, or `undefined` to keep the current value. |
 
-> [!IMPORTANT]
-> Hot path. This filter fires every step of the Tool state while a tool is in use, and again each time the charge advances. Make the callback's first check its cheapest early-exit.
-
 | Site | When | What The Engine Does With The Final Value |
 | --- | --- | --- |
 | Step | Every step of the Tool state, up to and including the step on which the use acts. | It draws the charging preview from the value while the player charges, and it visits the value's cells on the step the use acts. |
@@ -46,6 +43,9 @@ Every use that enters the Tool state passes through the step site. That covers t
 - The action loop skips a cell that lies outside the grid.
 - An empty `List` makes the use cover no cells.
 
+> [!IMPORTANT]
+> Hot path. This filter fires once on every step of `PlayerState.Tool`, and once more each time the charge advances, while the use has not yet acted. Make the callback's first check its cheapest early-exit.
+
 ## Usage
 
 ```gml
@@ -56,8 +56,9 @@ function long_hoe_tool_targets(_value, _ctx) {
     // _ctx is { x, y, range_pattern, cardinal, item }.
     // Every Tool-state use passes through, seeds and saplings included, so
     // test the charge level and the item first.
-    // HOT PATH: every step of the Tool state. Make your first check the
-    // cheapest one and get out early.
+    // HOT PATH: once per player state step, and once more each time the charge
+    // advances, while the player is in PlayerState.Tool and the use has not
+    // yet acted. Make your first check the cheapest one and get out early.
     if (_ctx.range_pattern != RangePattern.OneByThree) return undefined;
     if (_ctx.item.prototype.tool_type != ToolType.Hoe) return undefined;
 

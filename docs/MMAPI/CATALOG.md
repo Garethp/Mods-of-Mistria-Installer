@@ -116,8 +116,8 @@ Each hook has exactly one kind, and each kind has one registration directive. A 
 | [combat.tarball_grid](hooks/combat.tarball_grid.md) | filter | Change what a swing can pick, chop, or destroy. |
 | [monster.spawn](hooks/monster.spawn.md) | filter | Change, move, or cancel any monster spawn. |
 | [monster.death](hooks/monster.death.md) | event | Know the moment a monster dies. |
-| [monster.step_begin](hooks/monster.step_begin.md) | event | React to every monster, every frame, right after its aggro update. |
-| [monster.step_end](hooks/monster.step_end.md) | event | React to every monster, every frame, after the engine has settled its frame state. |
+| [monster.step_begin](hooks/monster.step_begin.md) | event | React to every monster, every unpaused frame, right after its aggro update. |
+| [monster.step_end](hooks/monster.step_end.md) | event | React to every monster, every unpaused frame, after the engine has settled its frame state. |
 | [monster.shroom.should_hide](hooks/monster.shroom.should_hide.md) | guard | Stop shroom monsters from hiding. |
 | [monster.spirit_projectile.step](hooks/monster.spirit_projectile.step.md) | guard | Stop a spirit projectile mid-flight. |
 | [spells.can_cast](hooks/spells.can_cast.md) | override | Take over whether a spell can be cast. |
@@ -175,7 +175,7 @@ Each hook has exactly one kind, and each kind has one registration directive. A 
 | [dialogue.npc_blip](hooks/dialogue.npc_blip.md) | filter | Swap the blip sound an NPC speaks with. |
 | [dialogue.romance_prompt_guard](hooks/dialogue.romance_prompt_guard.md) | guard | Grey and lock a pink romance prompt for your own reasons. |
 | [dialogue.conversation_finished](hooks/dialogue.conversation_finished.md) | event | Know when a conversation has finished. |
-| [audio.play_guard](hooks/audio.play_guard.md) | guard | Block any sound effect before it plays. |
+| [audio.play_guard](hooks/audio.play_guard.md) | guard | Block any sound before it plays. |
 | [audio.music_selector](hooks/audio.music_selector.md) | filter | Swap the dungeon biome music track. |
 | [local.get](hooks/local.get.md) | filter | Reword any localized text the game looks up. |
 | [local.missing](hooks/local.missing.md) | filter | Change what a missing localization key resolves to. |
@@ -293,8 +293,8 @@ The anchored engine edits that make the hooks fire. Mod authors never write seam
 | [combat_tarball_grid](seams/combat_tarball_grid.md) | Hands every active swing's tarball to mods before the grid pick/chop/destroy blocks read it. |
 | [monster_spawn](seams/monster_spawn.md) | Intercepts `spawn_monster()` so mods can move, replace, or cancel every monster spawn. |
 | [monster_death](seams/monster_death.md) | Emits the moment a monster dies, one line before its instance is destroyed. |
-| [monster_step_begin](seams/monster_step_begin.md) | Emits once per monster per frame, right after the aggro update. |
-| [monster_step_end](seams/monster_step_end.md) | Emits once per monster per frame, after the engine's last renderable write of the end step. |
+| [monster_step_begin](seams/monster_step_begin.md) | Emits once per monster per unpaused frame, right after the aggro update. |
+| [monster_step_end](seams/monster_step_end.md) | Emits once per monster per unpaused frame, after the engine's last renderable write of the end step. |
 | [monster_shroom_should_hide](seams/monster_shroom_should_hide.md) | Puts a veto check at the head of the shroom's hide decision. |
 | [monster_spirit_projectile_step](seams/monster_spirit_projectile_step.md) | Puts a destroy-on-veto check into the spirit projectile's step. |
 | [spells_can_cast](seams/spells_can_cast.md) | Puts an override at the head of `can_cast_spell()`. |
@@ -368,7 +368,7 @@ The anchored engine edits that make the hooks fire. Mod authors never write seam
 | [dialogue_npc_blip](seams/dialogue_npc_blip.md) | Filters an NPC speaker's blip sound right after the default lookup. |
 | [dialogue_romance_prompt_guard](seams/dialogue_romance_prompt_guard.md) | Puts a veto check beside the vanilla marriage lock as a pink prompt is styled. |
 | [dialogue_conversation_finished](seams/dialogue_conversation_finished.md) | Emits at the end of `finish_conversation()`, after the end actions, the textbox close, and the state write. |
-| [audio_play_guard](seams/audio_play_guard.md) | Puts a veto check at the head of the engine's one sound-effect entry point. |
+| [audio_play_guard](seams/audio_play_guard.md) | Puts a veto check at the head of the engine's one sound entry point. |
 | [audio_music_selector](seams/audio_music_selector.md) | Puts a filter on the dungeon biome music track as the scene selector picks it. |
 | [input_check_value_id](seams/input_check_value_id.md) | Puts a filter on the input id at the head of the engine's input value lookup. |
 | [input_take_press](seams/input_take_press.md) | Puts a veto between an interaction's pressed read and the interaction running. |

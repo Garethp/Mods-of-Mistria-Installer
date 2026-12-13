@@ -81,7 +81,7 @@ mmapi_filter("player.health_delta", my_mod_health_delta_filter);
 
 ### Guard Example
 
-This guard vetoes selected sound effects:
+This guard vetoes selected sounds:
 
 ```gml
 function my_mod_audio_guard(_ctx) {
@@ -207,7 +207,7 @@ Each failure increments the owning mod's error count, visible through `mmapi_hoo
 
 ### Hot Hooks
 
-Some hooks fire per instance per frame. `monster.step_begin` and `monster.step_end` are among them. Put the cheapest test first and return before allocating structs, scanning collections, logging, or doing other work when the mod has nothing to do:
+A hot hook is one the engine itself dispatches on every frame while a condition holds that a player can reach in play, including through a key binding the player assigns. The condition may be narrow, such as a tool in use or a menu open. Some fire once per instance per frame, so their count grows with the number of instances in the room. `monster.step_begin` and `monster.step_end` fire for every monster on every [unpaused frame](GLOSSARY.md). Put the cheapest test first and return early when the mod has nothing to do:
 
 ```gml
 function my_mod_monster_step(_ctx) {
@@ -217,7 +217,46 @@ function my_mod_monster_step(_ctx) {
 }
 ```
 
-The individual hook page documents frequency when it matters. Treat a log-and-flush probe as temporary on a hot hook, because flushing every dispatch turns a useful test into repeated file IO.
+> [!IMPORTANT]
+> Logging is work too. A line below the log level, which defaults to Info, is dropped. A line that passes it waits in the mod's buffer. The buffer flushes when it holds 20 pending lines, or at once when a Warn or Error line arrives, and each flush rewrites the mod's whole log file for the session. A hot handler that logs a line on each dispatch at or above the log level rewrites that file at least once every 20 dispatches.
+
+A hook page marks a hot hook with a "Hot path." callout that says how often the hook fires. A hook that fires many times in one frame on an event, such as a room or menu build, is not hot, and its page states that rate instead. Neither is a hook that repeats on every frame only while a mod's own veto or cancel holds, and its page notes the repeat.
+
+The table below lists every hook whose page carries that callout. The While column is the condition under which the hook dispatches at the listed rate. A hook may also fire outside that condition, and its page says when. A Dispatches cell that counts frames includes paused frames, and one that counts unpaused frames skips them. A player state step is one step of the player's state machine, which the [Glossary](GLOSSARY.md) defines. Rows whose While cell is "Always." come first, then the rows with a condition, each group in name order.
+
+| Hook | While | Dispatches |
+| ---- | ----- | ---------- |
+| [combat.tarball_grid](hooks/combat.tarball_grid.md) | Always. | Once per active `can_hurt` tarball per unpaused frame. |
+| [monster.shroom.should_hide](hooks/monster.shroom.should_hide.md) | Always. | Once per unpaused frame per shroom monster in `MushroomState.Idle`, `MushroomState.Walk`, or `MushroomState.Shell`. |
+| [monster.spirit_projectile.step](hooks/monster.spirit_projectile.step.md) | Always. | Once per spirit projectile per unpaused frame. |
+| [monster.step_begin](hooks/monster.step_begin.md) | Always. | Once per monster per unpaused frame. |
+| [monster.step_end](hooks/monster.step_end.md) | Always. | Once per monster per unpaused frame. |
+| [resource.node_modifier](hooks/resource.node_modifier.md) | Always. | Once per unpaused frame per pickable cell under an active `can_hurt` tarball with `can_pick_grid_objects` set, and per tree or stump cell under one with `can_chop_grid_objects` set. |
+| [ui.draw_gui](hooks/ui.draw_gui.md) | Always. | Once per GUI draw. |
+| [ui.item_icon](hooks/ui.item_icon.md) | Always. | Up to three per frame per world item in the room, and one more per frame while an inventory menu's hand holds an item or a store shelf item is hovered. |
+| [camera.culls_processed](hooks/camera.culls_processed.md) | The current location has `outdoor` set. | Once per frame and once more for each instant camera move. |
+| [clock.time_advance](hooks/clock.time_advance.md) | A save is loaded. | Once per frame. |
+| [combat.damage](hooks/combat.damage.md) | A tarball overlaps a receiver in `ReceiverStatus.UntimedInvulnerable`, or an acid patch or a spirit projectile overlaps the player in `PlayerState.Jump`. | Up to once per unpaused frame per tarball and receiver pair. |
+| [date.cooldown](hooks/date.cooldown.md) | The player is in `PlayerState.Default`, `PlayerState.Swim`, or `PlayerState.MountDefault`. | Up to once per player state step per NPC who can go on dates inside the interactable scan's detection box, and up to once more for whichever of them the scan selects. |
+| [fishing.should_reel](hooks/fishing.should_reel.md) | The fishing state is in `FishingState.Wait`. | Once per player state step. |
+| [fsm.transition](hooks/fsm.transition.md) | The fishing state is in `FishingState.Windup` and the player holds the `InputId.UseToolCharged` or `InputId.UseToolRepeated` input. | Once per player state step. |
+| [furniture.preview_sprite](hooks/furniture.preview_sprite.md) | The player holds a placeable furniture item in `PlayerState.Default` or in a `PlayerState.Jump` that started from `PlayerState.Default`. | Once per unpaused frame per site the piece has. |
+| [game.clock_tick](hooks/game.clock_tick.md) | A save is loaded. | Once per frame. |
+| [input.check_value_id](hooks/input.check_value_id.md) | The player is in `PlayerState.Default`, `PlayerState.Swim`, or `PlayerState.MountDefault`. | Four per player state step. |
+| [items.use_guard](hooks/items.use_guard.md) | The player is in `PlayerState.Default`, holds a key or button bound to `InputId.UseToolRepeated`, and has bait in hand whose use fails. | Once per player state step. |
+| [local.get](hooks/local.get.md) | The player is in `PlayerState.Default`, holds a key or button bound to `InputId.UseToolRepeated`, and has bait in hand that attracts bugs but finds none to summon on a cell that suits it. | Twice per player state step. |
+| [player.equipment_bonus](hooks/player.equipment_bonus.md) | A save is loaded. | Four or more per frame. |
+| [player.jump_attack_landing](hooks/player.jump_attack_landing.md) | The player is in `PlayerState.Jump`, the jump is near or past its peak, the Jump Attack perk is set, and the player has pressed the attack input during the jump with a weapon held and no animal carried. | Up to four per player state step. |
+| [player.mount_speed](hooks/player.mount_speed.md) | The player is in `PlayerState.MountDefault`. | Once per player state step. |
+| [player.move_speed](hooks/player.move_speed.md) | The player is in `PlayerState.Default` or `PlayerState.MountDefault`. | Once per player state step. |
+| [player.swim_speed](hooks/player.swim_speed.md) | The player is in `PlayerState.Swim`, or is pulled toward the dive point in `PlayerState.Underwater`. | Once per player state step. |
+| [spells.can_cast](hooks/spells.can_cast.md) | A spell is pinned. | Up to once per frame, and up to once more per step of `PlayerState.Default`. |
+| [spells.cost](hooks/spells.cost.md) | A spell is pinned and the player is not mounted. | Up to once per frame, and up to once more per step of `PlayerState.Default`. |
+| [tool.targets](hooks/tool.targets.md) | The player is in `PlayerState.Tool` and the use has not yet acted. | Once per player state step, and once more each time the charge advances. |
+| [ui.hud_should_show](hooks/ui.hud_should_show.md) | The game is in a world room. | Once per frame. |
+| [ui.item_node](hooks/ui.item_node.md) | An inventory menu's hand holds an item. | Once per frame. |
+| [ui.shrine_entry_is_acquired](hooks/ui.shrine_entry_is_acquired.md) | The shrine menu's tier screen is open. | Twice per frame per tile in a tier whose level requirement the player meets and whose row is at least partly in view, and once more per frame for an open entry popup that shows the cost. |
+| [ui.toolbar_tick](hooks/ui.toolbar_tick.md) | The HUD is set to show and the player instance exists. | Once per frame. |
 
 ## Testing And Inspecting Hooks
 
@@ -229,6 +268,9 @@ For a temporary proof, add one log line to the handler and flush it:
 mmapi_log_info("my_mod", "game.new_day fired");
 mmapi_log_flush("my_mod");
 ```
+
+> [!IMPORTANT]
+> The flush rewrites the mod's whole log file each time it runs. In the handler of a [hot hook](#hot-hooks), that is every dispatch, so remove the `mmapi_log_info` and `mmapi_log_flush` lines once the handler is confirmed.
 
 Install the mod, launch the game, and trigger the documented moment. Then read:
 

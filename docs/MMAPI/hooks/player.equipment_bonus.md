@@ -6,7 +6,7 @@ Adjust the bonus an equipment infusion grants the player.
 
 ## Contract
 
-Fires at the return of the player's equipment bonus lookup. The filtered value is the computed bonus. ctx is `{ player, infusion, key }`. Return the replacement value, or `undefined` to keep the current value.
+Fires at the return of the player's equipment bonus lookup. The filtered value is the computed bonus. ctx is `{ player, infusion, key }`. Return the replacement value, or `undefined` to keep the current value. The engine reads the player's maximum health twice and its maximum stamina twice every frame, and each read looks up an equipment bonus.
 
 | | |
 | --- | --- |
@@ -21,6 +21,9 @@ Fires at the return of the player's equipment bonus lookup. The filtered value i
 - `infusion` - the infusion whose bonus is being read, exactly as the engine passed it to the lookup.
 - `key` - the bonus key being looked up for that infusion.
 
+> [!IMPORTANT]
+> Hot path. This filter fires at least four times per frame while a save is loaded, paused frames included, and once more on every step of `PlayerState.Default`, `PlayerState.Swim`, or a `PlayerState.Underwater` pull toward the dive point while the run toggle is on. Make the callback's first check its cheapest early-exit.
+
 ## Usage
 
 ```gml
@@ -32,6 +35,8 @@ function gilded_gear_player_equipment_bonus(_value, _ctx) {
     //   .player   - the Ari struct.
     //   .infusion - the infusion whose bonus is being read.
     //   .key      - the bonus key being looked up.
+    // HOT PATH: four or more per frame while a save is loaded. Make your first
+    // check the cheapest one and get out early.
     if (_value == undefined) return undefined; // test undefined BEFORE anything else
     // if (_ctx.key == <the key you own>) return _value + 1; // sweeten one bonus
     return undefined; // undefined = keep the game's value

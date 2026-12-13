@@ -1,25 +1,24 @@
 # Hook: audio.play_guard
 
-Block any sound effect before it plays.
+Block any sound before it plays.
 
 `audio.play_guard` is a **guard** hook. Register a callback with `mmapi_guard`. See [Hooks](../HOOKS.md) for how registration and dispatch work.
 
 ## Contract
 
-Fires at the top of `TANGO.play(asset_name, ...)`, before a sound effect starts. Return `false` to suppress the sound (`play` returns `undefined`). Every other return allows. Runs for every SFX the game plays through TANGO, so keep handlers cheap.
+Fires at the top of `TANGO.play(asset_name, ...)`, before the sound starts. Return `false` to suppress the sound (`play` returns `undefined`). Every other return allows. This guard fires once per `TANGO.play` call. Music and ambience start through that call too, so the guard also sees asset names under `Music/` and `Ambience/`.
+
+A spirit projectile (`obj_monster_spirit_projectile`) calls `TANGO.play` for its loop sound on every unpaused frame on which `TANGO.instance_alive()` returns `false` for that loop, and an enchantern (`obj_monster_enchantern`) does the same in `EnchanternState.Charge`. A vetoed play returns `undefined`, and `TANGO.instance_alive(undefined)` returns `false`, so while a handler vetoes one of those loops, this guard fires on every unpaused frame for that instance.
 
 | | |
 | --- | --- |
-| **Fires** | At the top of `TANGO.play(asset_name, ...)`, before a sound effect starts. |
+| **Fires** | At the top of `TANGO.play(asset_name, ...)`, before the sound starts. |
 | **ctx** | `{ asset_name }` |
 | **Kind contract** | Only the Boolean value `false` vetoes. Every other return allows. Guards fail open: a callback that throws counts as allow. |
 
 ### The ctx struct
 
 - `asset_name` - the sound's TANGO asset path, exactly as the engine passed it to `play()`, e.g. `"SoundEffects/Entrances/LadderDescend"`.
-
-> [!IMPORTANT]
-> Hot path. This guard runs for every sound effect the game plays. Make the callback's first check its cheapest early-exit.
 
 ## Usage
 
@@ -29,8 +28,6 @@ Fires at the top of `TANGO.play(asset_name, ...)`, before a sound effect starts.
 function quiet_farm_audio_play_guard(_ctx) {
     // _ctx is { asset_name }.
     //   .asset_name - the sound's TANGO asset path.
-    // HOT PATH: fires for every sound effect the game plays. Make your first
-    // check the cheapest one and get out early when your mod has nothing to do.
     if (!__quiet_farm_runtime().enabled) return undefined;
     // if (<your condition>) {
     //     return false; // veto - the engine then runs: return undefined;

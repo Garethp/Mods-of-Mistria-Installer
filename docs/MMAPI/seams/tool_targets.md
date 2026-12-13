@@ -26,7 +26,7 @@ The dispatch runs only while `self.has_done` is false. The engine sets `has_done
 
 The replacement assigns the final value back to `targets` only when its `count()` call succeeds. An array, or any other return that is not a `List`, throws inside the site-level catch and leaves the engine's `List` in place, which keeps the step's loops from failing on their first read.
 
-With zero handlers the filter returns the engine's `List` unchanged, so the step reads the same cells as pristine. The dispatch runs every step while a tool is in use, so handlers should keep their first test cheap.
+With zero handlers the filter returns the engine's `List` unchanged, so the step reads the same cells as pristine. The dispatch runs on every step of the Tool state up to and including the step on which the use acts, so handlers should keep their first test cheap.
 
 ## See Also
 
