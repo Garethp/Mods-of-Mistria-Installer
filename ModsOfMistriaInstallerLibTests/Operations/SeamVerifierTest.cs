@@ -91,10 +91,10 @@ public class SeamVerifierTest
     {
         Dictionary<string, byte[]> files = new()
         {
-            ["assets/gml/objects/Game.gml"] = Encoding.UTF8.GetBytes(game),
+            ["gml/objects/Game.gml"] = Encoding.UTF8.GetBytes(game),
         };
         if (other is not null)
-            files["assets/gml/objects/Other.gml"] = Encoding.UTF8.GetBytes(other);
+            files["gml/objects/Other.gml"] = Encoding.UTF8.GetBytes(other);
         _pristine = new MemoryPristineSource(files);
     }
 
@@ -182,7 +182,7 @@ public class SeamVerifierTest
         var problem = result.Problems[0];
         Assert.That(problem.Kind, Is.EqualTo(SeamProblemKind.Anchor));
         Assert.That(problem.EntryId, Is.EqualTo("game_step"));
-        Assert.That(problem.File, Is.EqualTo("assets/gml/objects/Game.gml"));
+        Assert.That(problem.File, Is.EqualTo("gml/objects/Game.gml"));
         // the anchor's first line survives in the patched build: line 1
         Assert.That(problem.Line, Is.EqualTo(1));
         Assert.That(problem.Context, Does.Contain("function step_begin()"));

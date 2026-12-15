@@ -26,14 +26,13 @@ namespace Garethp.ModsOfMistriaInstallerLib.Installer;
 //    locations, sorted) — this is what the mod author saw when saving in Tiled.
 // 4. Build local→name and name→globalId translation maps.
 // 5. Patch destination_id values in every TMX file under each mod's tiled/.
-// 6. Copy patched TMX files to assets/tiled/ and write the merged
-//    locations.toml to assets/fiddle/locations.toml.
+// 6. Copy patched TMX files to tiled/ in the archive and write the merged
+//    locations.toml to fiddle/locations.toml.
 //
 // Assumption: mod authors develop against vanilla + their own mod only.
 //
 public class LocationInstaller
 {
-    private readonly string _assetsLocation;
     private readonly IFileModifier _fileModifier;
 
     private static readonly Regex DestinationIdRegex = new(
@@ -42,7 +41,6 @@ public class LocationInstaller
 
     public LocationInstaller(string fomLocation, IFileModifier fileModifier)
     {
-        _assetsLocation = Path.Combine(fomLocation, "assets");
         _fileModifier = fileModifier;
     }
 
@@ -51,7 +49,7 @@ public class LocationInstaller
         var modList = mods.ToList();
 
         // ── 1. Read vanilla location keys (vanilla is restored before this runs) ──
-        var vanillaTable = TomlSerializer.Deserialize<TomlTable>(_fileModifier.Read("assets/fiddle/locations.toml"));
+        var vanillaTable = TomlSerializer.Deserialize<TomlTable>(_fileModifier.Read("fiddle/locations.toml"));
         var vanillaKeys  = SortedLocationKeys(vanillaTable);
 
         // ── 2. Collect new locations from every mod ────────────────────────────
@@ -137,7 +135,7 @@ public class LocationInstaller
         foreach (var (id, def) in newLocations)
             merged[id] = def.Data;
 
-        var dest = Path.Combine("assets", "fiddle", "locations.toml");
+        var dest = Path.Combine("fiddle", "locations.toml");
         _fileModifier.Write(dest, TomlSerializer.Serialize(merged));
 
         reportStatus($"locations.toml: added {newLocations.Count} new location(s)", "");
@@ -154,14 +152,14 @@ public class LocationInstaller
         foreach (var absPath in Directory.GetFiles(tiledDir, "*", SearchOption.AllDirectories))
         {
             // Relative path within the mod root: "tiled\rooms\My Room\rm_my_room.tmx"
-            var relPath = Path.GetRelativePath(mod.GetBasePath(), absPath);
-            var dest    = Path.Combine("assets", relPath);
+            // The archive holds the file at the same path.
+            var dest = Path.GetRelativePath(mod.GetBasePath(), absPath);
 
             if (!absPath.EndsWith(".tmx", StringComparison.OrdinalIgnoreCase))
             {
                 // Non-TMX tiled asset (tileset, template, etc.) — copy verbatim.
                 // @TODO: We shouldn't be reading mod files with the system File operations, it doesn't work for zip mods
-                _fileModifier.Write(Path.Combine("assets", relPath), File.ReadAllText(absPath));
+                _fileModifier.Write(dest, File.ReadAllText(absPath));
                 // File.Copy(absPath, dest, overwrite: true);
                 continue;
             }

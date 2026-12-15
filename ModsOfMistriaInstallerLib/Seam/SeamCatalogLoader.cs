@@ -960,13 +960,13 @@ public static class SeamCatalogLoader
         if (problem is not null) errors.Add(problem);
 
         // A vacancy file is data, a fiddle prototype standing in for an
-        // uninstalled mod. Under assets/gml/ it would land in the compile
+        // uninstalled mod. Under gml/ it would land in the compile
         // gate's collection and be handed to momi-gml-check as if it were
         // source. The gate filters by extension too, but a stub belongs
         // nowhere near the GML tree in the first place, so refuse it here
         // where the error can say so.
-        if (probe.StartsWith("assets/gml/", StringComparison.Ordinal))
-            errors.Add($"{fileWhere} `path` '{path}' is under assets/gml/ - vacancy files are "
+        if (probe.StartsWith("gml/", StringComparison.Ordinal))
+            errors.Add($"{fileWhere} `path` '{path}' is under gml/ - vacancy files are "
                        + "data, not source; a data file in the GML tree reaches the compile gate");
 
         CheckPlaceholders(path, new HashSet<string>(), $"{fileWhere} path", errors);
@@ -996,9 +996,9 @@ public static class SeamCatalogLoader
             return null;
         }
 
-        // The path is mod-relative, so the check prefixes assets/ to give it
-        // the install root, the same PathSafety rule mod gml placement uses.
-        var problem = PathSafety.PathProblem($"assets/{RenderProbe(path)}", $"{companionWhere} `path`");
+        // The path is mod-relative, and with any leading slash dropped it
+        // passes the same PathSafety rule that mod gml placement uses.
+        var problem = PathSafety.PathProblem(RenderProbe(path).TrimStart('/'), $"{companionWhere} `path`");
         if (problem is not null) errors.Add(problem);
         CheckPlaceholders(path, new HashSet<string>(), $"{companionWhere} path", errors);
 
@@ -1184,13 +1184,10 @@ public static class SeamCatalogLoader
 
     private static string Norm(string text) => text.Replace("\r\n", "\n");
 
-    // Catalog `file` values are repo-style ("gml/objects/..."). Zip entries
-    // carry the "assets/" prefix. Accept both.
-    private static string NormFilePath(string raw)
-    {
-        var path = raw.Replace('\\', '/').TrimStart('/');
-        return path.StartsWith("assets/", StringComparison.Ordinal) ? path : $"assets/{path}";
-    }
+    // Catalog `file` values name archive entries, such as "gml/objects/...".
+    // A backslash reads as a slash and a leading slash is dropped, which leaves
+    // the entry path itself.
+    private static string NormFilePath(string raw) => raw.Replace('\\', '/').TrimStart('/');
 
     // Absent, empty and whitespace-only string fields all read as missing; the
     // one shared read helper keeps that rule from diverging check by check.

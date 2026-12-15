@@ -10,8 +10,8 @@ namespace ModsOfMistriaInstallerLibTests.Seam;
 [TestFixture]
 public class ExtensionExpanderTest
 {
-    private const string NpcIdRel = "assets/gml/NpcId.gml";
-    private const string ManifestRel = "assets/gml/object_manifest.gml";
+    private const string NpcIdRel = "gml/NpcId.gml";
+    private const string ManifestRel = "gml/object_manifest.gml";
 
     // the vanilla shape in miniature, a roster enum with a LEN sentinel and the
     // two mapping switches, one with a fatal default, one with a soft one

@@ -277,14 +277,10 @@ public static class ExtensionExpander
         }
     }
 
-    // Catalog paths are archive-relative ("fiddle/x.toml"). Staged and
-    // added keys carry the "assets/" prefix. Accept either, as the seam
-    // catalog's `file` values do.
-    private static string NormaliseArchivePath(string rel)
-    {
-        var path = rel.Replace('\\', '/').TrimStart('/');
-        return path.StartsWith("assets/", StringComparison.Ordinal) ? path : $"assets/{path}";
-    }
+    // Catalog paths name archive entries ("fiddle/x.toml"), the same form as
+    // staged and added keys. A backslash reads as a slash and a leading slash
+    // is dropped, as with the seam catalog's `file` values.
+    private static string NormaliseArchivePath(string rel) => rel.Replace('\\', '/').TrimStart('/');
 
     // The ordinal enum, with the shape the ordinal maths depends on proven.
     // These are Target problems, not Extension ones, because the failure class

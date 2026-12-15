@@ -86,11 +86,11 @@ public class InstanceNamesTest
     {
         MemoryPristineSource pristine = new(new Dictionary<string, byte[]>
         {
-            ["assets/gml/objects/par_monster.gml"] = Encoding.UTF8.GetBytes("hit_points = 3;"),
-            ["assets/gml/scripts/Combat.gml"] = Encoding.UTF8.GetBytes("monster.stagger_timer = 0;"),
-            ["assets/gml/scripts/mmapi/mmapi.gml"] = Encoding.UTF8.GetBytes("framework_only = 1;"),
-            ["assets/gml/scripts/Broken.gml"] = [0xFF, 0xFE, 0x00],
-            ["assets/fiddle/not_gml.toml"] = Encoding.UTF8.GetBytes("skipped = 1"),
+            ["gml/objects/par_monster.gml"] = Encoding.UTF8.GetBytes("hit_points = 3;"),
+            ["gml/scripts/Combat.gml"] = Encoding.UTF8.GetBytes("monster.stagger_timer = 0;"),
+            ["gml/scripts/mmapi/mmapi.gml"] = Encoding.UTF8.GetBytes("framework_only = 1;"),
+            ["gml/scripts/Broken.gml"] = [0xFF, 0xFE, 0x00],
+            ["fiddle/not_gml.toml"] = Encoding.UTF8.GetBytes("skipped = 1"),
         });
 
         var names = InstanceNameCollector.Collect(pristine);

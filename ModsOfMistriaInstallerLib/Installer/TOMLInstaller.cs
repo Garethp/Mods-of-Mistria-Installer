@@ -8,8 +8,8 @@ using Tomlyn.Model;
 namespace Garethp.ModsOfMistriaInstallerLib.Installer;
 
 // Installs all TOML files from a mod:
-//   • spr_*.meta.toml   → copies to assets/, injects the ID from FileNameUIDMapping
-//   • poly_*.meta.toml  → copies to assets/, generates a new ID, links required_assets
+//   • spr_*.meta.toml   → copies to the same path in the archive, injects the ID from FileNameUIDMapping
+//   • poly_*.meta.toml  → copies to the same path in the archive, generates a new ID, links required_assets
 //   • other *.toml      → merges with the existing game file using MOMI patch semantics
 //   • other *.meta.toml → copies/merges as plain TOML
 //

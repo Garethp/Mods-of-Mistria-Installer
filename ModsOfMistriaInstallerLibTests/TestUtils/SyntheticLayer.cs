@@ -64,8 +64,8 @@ public static class SyntheticLayer
     public static MemoryPristineSource Pristine(string game = PristineGame, string other = PristineOther) =>
         new(new Dictionary<string, byte[]>
         {
-            { "assets/gml/objects/Game.gml", Encoding.UTF8.GetBytes(game) },
-            { "assets/gml/objects/Other.gml", Encoding.UTF8.GetBytes(other) },
+            { "gml/objects/Game.gml", Encoding.UTF8.GetBytes(game) },
+            { "gml/objects/Other.gml", Encoding.UTF8.GetBytes(other) },
         });
 
     public static GmlModCode Mod(string id, string gml = "// state\n", string? dirName = null,

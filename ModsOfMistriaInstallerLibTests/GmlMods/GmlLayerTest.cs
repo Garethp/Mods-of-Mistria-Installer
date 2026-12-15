@@ -20,17 +20,17 @@ public class GmlLayerTest
     {
         var plan = Stage();
 
-        var game = plan.Seamed["assets/gml/objects/Game.gml"].Text;
+        var game = plan.Seamed["gml/objects/Game.gml"].Text;
         Assert.That(game, Does.Contain("__momi_test_game_step"));
         Assert.That(game, Does.Contain("mmapi_run_installs();"));
-        Assert.That(plan.Seamed["assets/gml/objects/Other.gml"].Text, Does.Contain("__momi_test_other_fix"));
+        Assert.That(plan.Seamed["gml/objects/Other.gml"].Text, Does.Contain("__momi_test_other_fix"));
 
-        Assert.That(plan.Added, Contains.Key("assets/gml/scripts/mmapi/mmapi.gml"));
-        Assert.That(plan.Added, Contains.Key("assets/gml/scripts/mmapi/mmapi_console.gml"));
-        Assert.That(plan.Added, Contains.Key("assets/gml/scripts/mmapi/mmapi_debug.gml"));
-        Assert.That(plan.Added, Contains.Key("assets/gml/scripts/mmapi/mmapi_bar.gml"));
-        Assert.That(plan.Added, Contains.Key("assets/gml/scripts/mmapi/mmapi_window.gml"));
-        Assert.That(plan.Added, Contains.Key("assets/gml/scripts/testmod/core/State.gml"));
+        Assert.That(plan.Added, Contains.Key("gml/scripts/mmapi/mmapi.gml"));
+        Assert.That(plan.Added, Contains.Key("gml/scripts/mmapi/mmapi_console.gml"));
+        Assert.That(plan.Added, Contains.Key("gml/scripts/mmapi/mmapi_debug.gml"));
+        Assert.That(plan.Added, Contains.Key("gml/scripts/mmapi/mmapi_bar.gml"));
+        Assert.That(plan.Added, Contains.Key("gml/scripts/mmapi/mmapi_window.gml"));
+        Assert.That(plan.Added, Contains.Key("gml/scripts/testmod/core/State.gml"));
 
         var hookCatalog = Encoding.UTF8.GetString(plan.Added[SeamStager.HookCatalogRel]);
         Assert.That(hookCatalog, Does.Contain("\"game.step_begin\", \"event\","));
@@ -71,12 +71,12 @@ public class GmlLayerTest
 
         var plan = GmlLayer.Stage(SyntheticLayer.Catalog(), pristine, [SyntheticLayer.Mod("testmod")], null);
 
-        var game = plan.Seamed["assets/gml/objects/Game.gml"].Encode();
+        var game = plan.Seamed["gml/objects/Game.gml"].Encode();
         Assert.That(Encoding.UTF8.GetString(game), Does.Contain("__momi_test_game_step"));
         Assert.That(Encoding.UTF8.GetString(game), Does.Contain("\r\n"));
         Assert.That(Encoding.UTF8.GetString(game).Replace("\r\n", ""), Does.Not.Contain("\n"));
 
-        var other = plan.Seamed["assets/gml/objects/Other.gml"].Encode();
+        var other = plan.Seamed["gml/objects/Other.gml"].Encode();
         Assert.That(Encoding.UTF8.GetString(other), Does.Not.Contain("\r\n"));
     }
 
@@ -89,8 +89,8 @@ public class GmlLayerTest
 
         Assert.That(plan.Excluded.Select(e => e.Mod.Id), Is.EqualTo(new[] { "needy" }));
         Assert.That(plan.Excluded[0].Reasons[0], Does.Contain("game.ghost"));
-        Assert.That(plan.Added.Keys, Has.None.StartWith("assets/gml/scripts/needy/"));
-        Assert.That(plan.Added, Contains.Key("assets/gml/scripts/testmod/core/State.gml"));
+        Assert.That(plan.Added.Keys, Has.None.StartWith("gml/scripts/needy/"));
+        Assert.That(plan.Added, Contains.Key("gml/scripts/testmod/core/State.gml"));
     }
 
     [Test]
@@ -142,7 +142,7 @@ public class GmlLayerTest
 
         Assert.That(plan.Excluded.Select(e => e.Mod.Id), Is.EqualTo(new[] { "testmod" }));
         Assert.That(plan.Excluded[0].Reasons[0], Does.Contain("strict-lints"));
-        Assert.That(plan.Added.Keys, Has.None.StartWith("assets/gml/scripts/testmod/"));
+        Assert.That(plan.Added.Keys, Has.None.StartWith("gml/scripts/testmod/"));
     }
 
     [Test]
@@ -246,8 +246,8 @@ public class GmlLayerTest
 
         Assert.That(plan.Excluded.Select(e => e.Mod.Id), Is.EqualTo(new[] { "testmod" }));
         Assert.That(plan.Excluded[0].Reasons[0], Does.Contain("Compile Error"));
-        Assert.That(plan.Added.Keys, Has.None.StartWith("assets/gml/scripts/testmod/"));
-        Assert.That(plan.Added, Contains.Key("assets/gml/scripts/mmapi/mmapi.gml"));
+        Assert.That(plan.Added.Keys, Has.None.StartWith("gml/scripts/testmod/"));
+        Assert.That(plan.Added, Contains.Key("gml/scripts/mmapi/mmapi.gml"));
     }
 
     // ── FormatCompileError ───────────────────────────────────────────────────
@@ -256,7 +256,7 @@ public class GmlLayerTest
 
     private static readonly char Sep = Path.DirectorySeparatorChar;
     private static readonly string Scratch = $"{Path.GetTempPath()}momi_stage_test";
-    private static string Staged(string rel) => $"{Scratch}{Sep}assets{Sep}gml{Sep}{rel.Replace('/', Sep)}";
+    private static string Staged(string rel) => $"{Scratch}{Sep}gml{Sep}{rel.Replace('/', Sep)}";
 
     [Test]
     public void ShouldHoistTheLineNumberIntoAPathColonLineDiagnostic()
@@ -275,7 +275,7 @@ public class GmlLayerTest
     {
         // the staged-path shape a Linux or macOS install produces
         const string scratch = "/tmp/momi_stage_test";
-        const string path = "/tmp/momi_stage_test/assets/gml/scripts/mod_a/State.gml";
+        const string path = "/tmp/momi_stage_test/gml/scripts/mod_a/State.gml";
         var raw = $"compile pass FAILED (exit 1):\n{path}: parse error: found \"x\" at {path}:7";
 
         Assert.That(GmlLayer.FormatCompileError(raw, scratch), Is.EqualTo(
@@ -342,7 +342,7 @@ public class GmlLayerTest
         var plan = Stage();
 
         Assert.That(plan.Excluded, Is.Empty);
-        Assert.That(plan.Added, Contains.Key("assets/gml/scripts/testmod/core/State.gml"));
+        Assert.That(plan.Added, Contains.Key("gml/scripts/testmod/core/State.gml"));
     }
 
     [Test]
@@ -493,21 +493,21 @@ public class GmlLayerTest
             var livePath = Path.Combine(fom, "assets.zip");
             using (var archive = ZipFile.Open(livePath, ZipArchiveMode.Create))
             {
-                WriteEntry(archive, "assets/gml/objects/Game.gml", SyntheticLayer.PristineGame);
-                WriteEntry(archive, "assets/gml/objects/Other.gml", SyntheticLayer.PristineOther);
-                WriteEntry(archive, "assets/data/items.json", "{}");
+                WriteEntry(archive, "gml/objects/Game.gml", SyntheticLayer.PristineGame);
+                WriteEntry(archive, "gml/objects/Other.gml", SyntheticLayer.PristineOther);
+                WriteEntry(archive, "data/items.json", "{}");
             }
 
             var first = ApplyOnce(fom);
 
             using (var live = ZipFile.OpenRead(livePath))
             {
-                Assert.That(ReadEntry(live, "assets/gml/objects/Game.gml"), Does.Contain("__momi_test_game_step"));
-                Assert.That(ReadEntry(live, "assets/gml/objects/Other.gml"), Does.Contain("__momi_test_other_fix"));
-                Assert.That(live.GetEntry("assets/gml/scripts/mmapi/mmapi.gml"), Is.Not.Null);
+                Assert.That(ReadEntry(live, "gml/objects/Game.gml"), Does.Contain("__momi_test_game_step"));
+                Assert.That(ReadEntry(live, "gml/objects/Other.gml"), Does.Contain("__momi_test_other_fix"));
+                Assert.That(live.GetEntry("gml/scripts/mmapi/mmapi.gml"), Is.Not.Null);
                 Assert.That(live.GetEntry(SeamStager.HookCatalogRel), Is.Not.Null);
-                Assert.That(live.GetEntry("assets/gml/scripts/testmod/core/State.gml"), Is.Not.Null);
-                Assert.That(live.GetEntry("assets/data/items.json"), Is.Not.Null);
+                Assert.That(live.GetEntry("gml/scripts/testmod/core/State.gml"), Is.Not.Null);
+                Assert.That(live.GetEntry("data/items.json"), Is.Not.Null);
                 Assert.That(live.GetEntry("manifest.toml"), Is.Not.Null);
             }
 

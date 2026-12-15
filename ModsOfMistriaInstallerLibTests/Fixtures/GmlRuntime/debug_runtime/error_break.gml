@@ -33,16 +33,16 @@ function eb_inner() { throw "eb: no such item"; }
 // A caught error's text as the engine writes it, which is quoted, with each
 // line break as a backslash and an n, and the frames numbered from the throw
 // outward.
-var recorded = "\"script error: `\\\"no such item\\\"`\\nVM backtrace:\\n   0: assets/gml/scripts/someauthor_warp_kit/core/Warp.gml:212\\n   1: assets/gml/scripts/someauthor_warp_kit/Handlers.gml:17\\n   2: <callback 0x2192ee88ca8>\\n   3: assets/gml/scripts/mmapi/mmapi_hooks.gml:356\\n  10: assets/gml/objects/Game.gml:571\"";
+var recorded = "\"script error: `\\\"no such item\\\"`\\nVM backtrace:\\n   0: gml/scripts/someauthor_warp_kit/core/Warp.gml:212\\n   1: gml/scripts/someauthor_warp_kit/Handlers.gml:17\\n   2: <callback 0x2192ee88ca8>\\n   3: gml/scripts/mmapi/mmapi_hooks.gml:356\\n  10: gml/objects/Game.gml:571\"";
 var entries = __mmapi_debug_backtrace_entries(recorded);
 deq("an error's text gives the entries of its backtrace", array_length(entries), 5);
-deq("  the innermost first", entries[0], "assets/gml/scripts/someauthor_warp_kit/core/Warp.gml:212");
+deq("  the innermost first", entries[0], "gml/scripts/someauthor_warp_kit/core/Warp.gml:212");
 deq("  a callback as the engine writes one", entries[2], "<callback 0x2192ee88ca8>");
-deq("  and the last without the text's closing quote", entries[4], "assets/gml/objects/Game.gml:571");
-var real_breaks = "boom\nVM backtrace:\n   0: assets/gml/scripts/Tango.gml:15\n   1: assets/gml/objects/Game.gml:571";
+deq("  and the last without the text's closing quote", entries[4], "gml/objects/Game.gml:571");
+var real_breaks = "boom\nVM backtrace:\n   0: gml/scripts/Tango.gml:15\n   1: gml/objects/Game.gml:571";
 deq("a text with real line breaks reads the same way", array_length(__mmapi_debug_backtrace_entries(real_breaks)), 2);
 dcheck("a text with no backtrace has no entries", __mmapi_debug_backtrace_entries("boom") == undefined);
-var thrown_again = "inner\nVM backtrace:\n   0: assets/gml/scripts/Tango.gml:15\nVM backtrace:\n   0: assets/gml/scripts/Other.gml:3\n   1: assets/gml/scripts/Other.gml:9";
+var thrown_again = "inner\nVM backtrace:\n   0: gml/scripts/Tango.gml:15\nVM backtrace:\n   0: gml/scripts/Other.gml:3\n   1: gml/scripts/Other.gml:9";
 deq("the first block alone is read, which is the first throw's", array_length(__mmapi_debug_backtrace_entries(thrown_again)), 1);
 dcheck("a line that is no frame is none", __mmapi_debug_backtrace_entry("VM backtrace:") == undefined && __mmapi_debug_backtrace_entry("") == undefined
     && __mmapi_debug_backtrace_entry("   x: nothing") == undefined);
@@ -101,10 +101,10 @@ global.__mmapi_folder_mods = undefined;
 // where the stack read at the catch proves it is a try's. These are the entries
 // of a real backtrace, three calls in a mod under two hooks, run from the debug
 // window, with the stack as it stood at the catch.
-var eb_mod = "assets/gml/scripts/someauthor_warp_kit/Kit.gml:";
-var eb_hooks = "assets/gml/scripts/mmapi/mmapi_hooks.gml:";
-var eb_agent = "assets/gml/scripts/mmapi/mmapi_debug.gml:";
-var eb_window = "assets/gml/scripts/mmapi/mmapi_window.gml:";
+var eb_mod = "gml/scripts/someauthor_warp_kit/Kit.gml:";
+var eb_hooks = "gml/scripts/mmapi/mmapi_hooks.gml:";
+var eb_agent = "gml/scripts/mmapi/mmapi_debug.gml:";
+var eb_window = "gml/scripts/mmapi/mmapi_window.gml:";
 var eb_try = "<callback 0x7770>";
 var traced = [
     eb_mod + "334", eb_mod + "338", eb_mod + "347",
@@ -114,7 +114,7 @@ var traced = [
     eb_mod + "361", eb_mod + "419",
     "<callback 0x105>", eb_agent + "1073", eb_agent + "1128", "<callback 0x106>", eb_agent + "1127",
     eb_window + "2147", "<callback 0x107>", eb_window + "2146",
-    "assets/gml/objects/Game.gml:583",
+    "gml/objects/Game.gml:583",
 ];
 var live = [
     "<callback 0x1>", eb_agent + "1700", eb_agent + "1760", eb_hooks + "440",
@@ -124,7 +124,7 @@ var live = [
     eb_mod + "361", eb_mod + "419",
     "<callback 0x202>", eb_agent + "1073", eb_agent + "1128", eb_try, eb_agent + "1127",
     eb_window + "2147", eb_try, eb_window + "2146",
-    "assets/gml/objects/Game.gml:583",
+    "gml/objects/Game.gml:583",
 ];
 function eb_has(list, value) {
     for (var i = 0; i < array_length(list); i++) {
@@ -141,9 +141,9 @@ dcheck("  with the body's frame of each kept", eb_has(folded, eb_hooks + "314") 
     && eb_has(folded, eb_agent + "1128") && eb_has(folded, eb_window + "2147"));
 // The same shape, where the callback out past the catch is not a try's.
 var same_file = [eb_mod + "10", "<callback 0x301>", eb_hooks + "314", "<callback 0x302>", eb_hooks + "312",
-    eb_agent + "1915", "<callback 0x303>", eb_agent + "1073", "assets/gml/objects/Game.gml:583"];
+    eb_agent + "1915", "<callback 0x303>", eb_agent + "1073", "gml/objects/Game.gml:583"];
 var same_file_live = ["<callback 0x1>", eb_hooks + "331",
-    eb_agent + "1915", "<callback 0x401>", eb_agent + "1073", "assets/gml/objects/Game.gml:583"];
+    eb_agent + "1915", "<callback 0x401>", eb_agent + "1073", "gml/objects/Game.gml:583"];
 folded = __mmapi_debug_backtrace_fold(same_file, same_file_live, eb_try);
 dcheck("two functions of one file with a native between them both stay", eb_has(folded, eb_agent + "1915") && eb_has(folded, eb_agent + "1073"));
 dcheck("  while the catching function's second frame goes", eb_has(folded, eb_hooks + "312") == false);

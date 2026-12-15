@@ -32,7 +32,7 @@ public class ZipPristineSource : IPristineSource, IDisposable
     }
 
     public IReadOnlyList<string> GmlFiles() => _entries.Keys
-        .Where(n => n.StartsWith("assets/gml/", StringComparison.Ordinal)
+        .Where(n => n.StartsWith("gml/", StringComparison.Ordinal)
                     && n.EndsWith(".gml", StringComparison.Ordinal))
         .Order(StringComparer.Ordinal)
         .ToList();
@@ -50,15 +50,15 @@ public class ZipPristineSource : IPristineSource, IDisposable
         {
             var slash = entry.LastIndexOf('/');
             var basename = slash == -1 ? entry : entry[(slash + 1)..];
-            if (entry.StartsWith("assets/animations/", StringComparison.Ordinal)
+            if (entry.StartsWith("animations/", StringComparison.Ordinal)
                 && basename.StartsWith("spr_", StringComparison.Ordinal)
                 && basename.EndsWith(".meta.toml", StringComparison.Ordinal))
                 names.Add(basename[..^".meta.toml".Length]);
-            else if (entry.StartsWith("assets/tiled/rooms/", StringComparison.Ordinal)
+            else if (entry.StartsWith("tiled/rooms/", StringComparison.Ordinal)
                      && basename.StartsWith("rm_", StringComparison.Ordinal)
                      && basename.EndsWith(".meta.toml", StringComparison.Ordinal))
                 names.Add(basename[..^".meta.toml".Length]);
-            else if (entry.StartsWith("assets/gml/objects/", StringComparison.Ordinal)
+            else if (entry.StartsWith("gml/objects/", StringComparison.Ordinal)
                      && basename.StartsWith("obj_", StringComparison.Ordinal)
                      && basename.EndsWith(".gml", StringComparison.Ordinal))
                 names.Add(basename[..^".gml".Length]);

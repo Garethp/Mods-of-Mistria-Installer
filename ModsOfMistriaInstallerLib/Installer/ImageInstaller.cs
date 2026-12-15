@@ -249,7 +249,7 @@ public class ImageInstaller(
         return true;
     }
 
-    // Recursively searches assets/animations/ for a meta.toml matching the sprite name.
+    // This searches animations/ in the archive recursively for a meta.toml matching the sprite name.
     private string? FindGameAnimationMetaPath(string spriteName)
     {
         var animationsDir = DestinationPath("animations");

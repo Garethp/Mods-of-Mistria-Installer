@@ -32,10 +32,10 @@ public class MistTest
         
         new MockInstaller().InstallMod(mod, fileModifier);
 
-        Assert.That(fileModifier.GetFile("assets/mist_scripts/test.mist"),
+        Assert.That(fileModifier.GetFile("mist_scripts/test.mist"),
             Is.EqualTo(mod.ReadFile("mist_scripts/test.mist")));
         Assert.That(
-            fileModifier.GetFile("assets/mist_scripts/test.meta.toml"),
+            fileModifier.GetFile("mist_scripts/test.meta.toml"),
             new ContainsTomlConstraint("""
                                        [meta_properties]
                                        asset_kind = "Mist"
@@ -48,14 +48,14 @@ public class MistTest
     {
         var fileModifier = new MockFileModifier(new Dictionary<string, string>()
         {
-            { "assets/mist_scripts/test.mist", "testing" }
+            { "mist_scripts/test.mist", "testing" }
         });
         
         var mod = GetMod();
         
         new MockInstaller().InstallMod(mod, fileModifier);
 
-        Assert.That(fileModifier.GetFile("assets/mist_scripts/test.mist"),
+        Assert.That(fileModifier.GetFile("mist_scripts/test.mist"),
             Is.EqualTo(mod.ReadFile("mist_scripts/test.mist")));
     }
 }

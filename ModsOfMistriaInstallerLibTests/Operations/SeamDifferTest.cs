@@ -62,8 +62,8 @@ public class SeamDifferTest
     private static MemoryPristineSource Pristine(string regen, string music) =>
         new(new Dictionary<string, byte[]>
         {
-            ["assets/gml/F.gml"] = Encoding.UTF8.GetBytes(regen),
-            ["assets/gml/G.gml"] = Encoding.UTF8.GetBytes(music),
+            ["gml/F.gml"] = Encoding.UTF8.GetBytes(regen),
+            ["gml/G.gml"] = Encoding.UTF8.GetBytes(music),
         });
 
     private static SeamDiffResult Diff(string oldRegen, string oldMusic, string newRegen, string newMusic) =>

@@ -111,7 +111,7 @@ public record ExtensionField(string Name, ExtensionFieldType Type, string Doc);
 public record ExtensionSite(
     string Id,
     ExtensionSiteKind Kind,
-    string File,             // normalised to "assets/...", defaulting to the point's file
+    string File,             // an archive entry path, defaulting to the point's file
     string Anchor,           // anchor sites only
     string Place,            // anchor sites only, "before" or "after"
     string Template,
@@ -147,7 +147,7 @@ public record ExtensionCompanion(
 // A mod ships typed field values and nothing else.
 public record ExtensionPoint(
     string Id,
-    string File,             // the point's default site file, normalised to "assets/..."
+    string File,             // the point's default site file, an archive entry path
     string Doc,
     string OrdinalEnum,      // [extension.ordinal].enum, required
     string OrdinalSentinel,  // [extension.ordinal].sentinel, required

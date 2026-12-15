@@ -20,8 +20,9 @@ public abstract class Installer
         Action<string, string> reportStatus
     );
 
-    // Returns the absolute destination path in assets/ for a file that lives at
-    // relPath inside the mod.
+    // The archive path of a file is the same as its path inside the mod, because
+    // a mod's folders mirror the archive's. This returns that path with the
+    // platform's directory separator.
     protected string DestinationPath(string relPath) =>
-        Path.Combine("assets", relPath.Replace('/', Path.DirectorySeparatorChar));
+        relPath.Replace('/', Path.DirectorySeparatorChar);
 }

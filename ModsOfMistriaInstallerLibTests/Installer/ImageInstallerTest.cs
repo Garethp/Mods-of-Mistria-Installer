@@ -15,8 +15,8 @@ namespace ModsOfMistriaInstallerLibTests.Installer;
 [TestFixture]
 public class ImageInstallerTest
 {
-    private const string GameMetaPath = "assets/animations/Title Screen/spr_test_clouds.meta.toml";
-    private const string GamePngPath  = "assets/animations/Title Screen/spr_test_clouds.png";
+    private const string GameMetaPath = "animations/Title Screen/spr_test_clouds.meta.toml";
+    private const string GamePngPath  = "animations/Title Screen/spr_test_clouds.png";
 
     private const string AtlasLessMeta = """
         [meta_properties]

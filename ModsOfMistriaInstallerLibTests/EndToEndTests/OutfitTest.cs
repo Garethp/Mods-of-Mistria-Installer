@@ -43,62 +43,62 @@ public class OutfitTest
         new MockInstaller().InstallMod(mod, fileModifier);
         
         // Check that a UI Item .meta.toml and poly file was created
-        Assert.That(fileModifier.Exists("assets/animations/Item Icons/Wearable/spr_ui_item_wearable_lryn_celine_summer_skirt.meta.toml"), Is.True);
+        Assert.That(fileModifier.Exists("animations/Item Icons/Wearable/spr_ui_item_wearable_lryn_celine_summer_skirt.meta.toml"), Is.True);
         Assert.That(
-            fileModifier.GetFile("assets/animations/Item Icons/Wearable/spr_ui_item_wearable_lryn_celine_summer_skirt.meta.toml"),
+            fileModifier.GetFile("animations/Item Icons/Wearable/spr_ui_item_wearable_lryn_celine_summer_skirt.meta.toml"),
             new ContainsTomlConstraint(FixtureHandler.ReadAllText("OutfitMod/output/ui.meta.toml"))
         );
         
-        Assert.That(fileModifier.Exists("assets/shapes/Item Icons/Wearable/poly_ui_item_wearable_lryn_celine_summer_skirt.meta.toml"), Is.True);
+        Assert.That(fileModifier.Exists("shapes/Item Icons/Wearable/poly_ui_item_wearable_lryn_celine_summer_skirt.meta.toml"), Is.True);
         Assert.That(
-            fileModifier.GetFile("assets/shapes/Item Icons/Wearable/poly_ui_item_wearable_lryn_celine_summer_skirt.meta.toml"),
+            fileModifier.GetFile("shapes/Item Icons/Wearable/poly_ui_item_wearable_lryn_celine_summer_skirt.meta.toml"),
             new ContainsTomlConstraint(FixtureHandler.ReadAllText("OutfitMod/output/ui.poly.toml"))    
         );
         
         // Check that a UI Outline .meta.toml and poly file was created
-        Assert.That(fileModifier.Exists("assets/animations/Item Icons/Wearable/spr_ui_item_wearable_lryn_celine_summer_skirt_outline.meta.toml"), Is.True);
+        Assert.That(fileModifier.Exists("animations/Item Icons/Wearable/spr_ui_item_wearable_lryn_celine_summer_skirt_outline.meta.toml"), Is.True);
         Assert.That(
-            fileModifier.GetFile("assets/animations/Item Icons/Wearable/spr_ui_item_wearable_lryn_celine_summer_skirt_outline.meta.toml"),
+            fileModifier.GetFile("animations/Item Icons/Wearable/spr_ui_item_wearable_lryn_celine_summer_skirt_outline.meta.toml"),
             new ContainsTomlConstraint(FixtureHandler.ReadAllText("OutfitMod/output/outline.meta.toml"))
         );
         
-        Assert.That(fileModifier.Exists("assets/shapes/Item Icons/Wearable/poly_ui_item_wearable_lryn_celine_summer_skirt_outline.meta.toml"), Is.True);
+        Assert.That(fileModifier.Exists("shapes/Item Icons/Wearable/poly_ui_item_wearable_lryn_celine_summer_skirt_outline.meta.toml"), Is.True);
         Assert.That(
-            fileModifier.GetFile("assets/shapes/Item Icons/Wearable/poly_ui_item_wearable_lryn_celine_summer_skirt_outline.meta.toml"),
+            fileModifier.GetFile("shapes/Item Icons/Wearable/poly_ui_item_wearable_lryn_celine_summer_skirt_outline.meta.toml"),
             new ContainsTomlConstraint(FixtureHandler.ReadAllText("OutfitMod/output/outline.poly.toml"))
         );
         
         // Check that the Player Item .meta.toml and poly files were created
-        Assert.That(fileModifier.Exists("assets/animations/Player/Skirts/spr_player_lryn_celine_summer_skirt_waist.meta.toml"), Is.True);
+        Assert.That(fileModifier.Exists("animations/Player/Skirts/spr_player_lryn_celine_summer_skirt_waist.meta.toml"), Is.True);
         Assert.That(
-            fileModifier.GetFile("assets/animations/Player/Skirts/spr_player_lryn_celine_summer_skirt_waist.meta.toml"),
+            fileModifier.GetFile("animations/Player/Skirts/spr_player_lryn_celine_summer_skirt_waist.meta.toml"),
             new ContainsTomlConstraint(FixtureHandler.ReadAllText("OutfitMod/output/waist.meta.toml"))
         );
         
-        Assert.That(fileModifier.Exists("assets/shapes/Player/Skirts/poly_player_lryn_celine_summer_skirt_waist.meta.toml"), Is.True);
+        Assert.That(fileModifier.Exists("shapes/Player/Skirts/poly_player_lryn_celine_summer_skirt_waist.meta.toml"), Is.True);
         Assert.That(
-            fileModifier.GetFile("assets/shapes/Player/Skirts/poly_player_lryn_celine_summer_skirt_waist.meta.toml"),
+            fileModifier.GetFile("shapes/Player/Skirts/poly_player_lryn_celine_summer_skirt_waist.meta.toml"),
             new ContainsTomlConstraint(FixtureHandler.ReadAllText("OutfitMod/output/waist.poly.toml"))
         );
         
         // Check that it was inserted into player_assets
-        Assert.That(fileModifier.Exists("assets/fiddle/player_assets.toml"), Is.True);
+        Assert.That(fileModifier.Exists("fiddle/player_assets.toml"), Is.True);
         Assert.That(
-            fileModifier.GetFile("assets/fiddle/player_assets.toml"),
+            fileModifier.GetFile("fiddle/player_assets.toml"),
             new ContainsTomlConstraint(FixtureHandler.ReadAllText("OutfitMod/output/player_assets.toml"))
         );
         
         // Check that it was inserted in outlines.json
-        Assert.That(fileModifier.Exists("assets/data_files/animation/outlines.json"), Is.True);
+        Assert.That(fileModifier.Exists("data_files/animation/outlines.json"), Is.True);
         Assert.That(
-            fileModifier.GetFile("assets/data_files/animation/outlines.json"),
+            fileModifier.GetFile("data_files/animation/outlines.json"),
             new ContainsJsonConstraint(FixtureHandler.ReadAllText("OutfitMod/output/outlines.json"))
         );
         
         // Check that it was inserted into player_asset_parts.json
-        Assert.That(fileModifier.Exists("assets/data_files/animation/player_asset_parts.json"), Is.True);
+        Assert.That(fileModifier.Exists("data_files/animation/player_asset_parts.json"), Is.True);
         Assert.That(
-            fileModifier.GetFile("assets/data_files/animation/player_asset_parts.json"),
+            fileModifier.GetFile("data_files/animation/player_asset_parts.json"),
             new ContainsJsonConstraint(FixtureHandler.ReadAllText("OutfitMod/output/player_asset_parts.json"))
         );
     }
@@ -120,9 +120,9 @@ public class OutfitTest
         
         new MockInstaller().InstallMod(mod, fileModifier);
 
-        Assert.That(fileModifier.Exists("assets/animations/Player/Skirts/spr_player_lryn_celine_summer_skirt_waist.meta.toml"));
+        Assert.That(fileModifier.Exists("animations/Player/Skirts/spr_player_lryn_celine_summer_skirt_waist.meta.toml"));
         Assert.That(
-            fileModifier.GetFile("assets/animations/Player/Skirts/spr_player_lryn_celine_summer_skirt_waist.meta.toml"),
+            fileModifier.GetFile("animations/Player/Skirts/spr_player_lryn_celine_summer_skirt_waist.meta.toml"),
             new ContainsTomlConstraint(new TomlTable
             {
                 { "asset_properties", new TomlTable
@@ -147,15 +147,15 @@ public class OutfitTest
 
         new MockInstaller().InstallMod(mod, fileModifier);
 
-        Assert.That(fileModifier.Exists("assets/animations/Player/Skirts/spr_player_lryn_celine_summer_skirt_lut.meta.toml"), Is.True);
+        Assert.That(fileModifier.Exists("animations/Player/Skirts/spr_player_lryn_celine_summer_skirt_lut.meta.toml"), Is.True);
         Assert.That(
-            fileModifier.GetFile("assets/animations/Player/Skirts/spr_player_lryn_celine_summer_skirt_lut.meta.toml"),
+            fileModifier.GetFile("animations/Player/Skirts/spr_player_lryn_celine_summer_skirt_lut.meta.toml"),
             new ContainsTomlConstraint(FixtureHandler.ReadAllText("OutfitMod/output/lut.meta.toml"))
         );
         
-        Assert.That(fileModifier.Exists("assets/shapes/Player/Skirts/poly_player_lryn_celine_summer_skirt_lut.meta.toml"), Is.True);
+        Assert.That(fileModifier.Exists("shapes/Player/Skirts/poly_player_lryn_celine_summer_skirt_lut.meta.toml"), Is.True);
         Assert.That(
-            fileModifier.GetFile("assets/shapes/Player/Skirts/poly_player_lryn_celine_summer_skirt_lut.meta.toml"),
+            fileModifier.GetFile("shapes/Player/Skirts/poly_player_lryn_celine_summer_skirt_lut.meta.toml"),
             new ContainsTomlConstraint(FixtureHandler.ReadAllText("OutfitMod/output/lut.poly.toml"))
         );
     }
@@ -170,8 +170,8 @@ public class OutfitTest
         
         new MockInstaller().InstallMod(mod, fileModifier);
         
-        Assert.That(fileModifier.Exists("assets/animations/Player/Skirts/spr_player_lryn_celine_summer_skirt_lut.meta.toml"), Is.False);
-        Assert.That(fileModifier.Exists("assets/shapes/Player/Skirts/poly_player_lryn_celine_summer_skirt_lut.meta.toml"), Is.False);
+        Assert.That(fileModifier.Exists("animations/Player/Skirts/spr_player_lryn_celine_summer_skirt_lut.meta.toml"), Is.False);
+        Assert.That(fileModifier.Exists("shapes/Player/Skirts/poly_player_lryn_celine_summer_skirt_lut.meta.toml"), Is.False);
     }
 
     [Test]
@@ -209,25 +209,25 @@ public class OutfitTest
             }}
         };
         
-        Assert.That(fileModifier.Exists("assets/animations/Item Icons/Wearable/spr_ui_item_wearable_lryn_celine_summer_hair_asset.meta.toml"), Is.True);
-        Assert.That(fileModifier.Exists("assets/animations/Item Icons/Wearable/spr_ui_item_wearable_lryn_celine_summer_hair_body.meta.toml"), Is.True);
-        Assert.That(fileModifier.Exists("assets/animations/Item Icons/Wearable/spr_ui_item_wearable_lryn_celine_summer_hair_merged.meta.toml"), Is.True);
-        Assert.That(fileModifier.Exists("assets/animations/Item Icons/Wearable/spr_ui_item_wearable_lryn_celine_summer_hair_merged_outline.meta.toml"), Is.True);
+        Assert.That(fileModifier.Exists("animations/Item Icons/Wearable/spr_ui_item_wearable_lryn_celine_summer_hair_asset.meta.toml"), Is.True);
+        Assert.That(fileModifier.Exists("animations/Item Icons/Wearable/spr_ui_item_wearable_lryn_celine_summer_hair_body.meta.toml"), Is.True);
+        Assert.That(fileModifier.Exists("animations/Item Icons/Wearable/spr_ui_item_wearable_lryn_celine_summer_hair_merged.meta.toml"), Is.True);
+        Assert.That(fileModifier.Exists("animations/Item Icons/Wearable/spr_ui_item_wearable_lryn_celine_summer_hair_merged_outline.meta.toml"), Is.True);
 
         Assert.That(
-            fileModifier.GetFile("assets/animations/Item Icons/Wearable/spr_ui_item_wearable_lryn_celine_summer_hair_asset.meta.toml"), 
+            fileModifier.GetFile("animations/Item Icons/Wearable/spr_ui_item_wearable_lryn_celine_summer_hair_asset.meta.toml"), 
             new ContainsTomlConstraint(expectedIconMeta)
         );
         Assert.That(
-            fileModifier.GetFile("assets/animations/Item Icons/Wearable/spr_ui_item_wearable_lryn_celine_summer_hair_body.meta.toml"), 
+            fileModifier.GetFile("animations/Item Icons/Wearable/spr_ui_item_wearable_lryn_celine_summer_hair_body.meta.toml"), 
             new ContainsTomlConstraint(expectedIconMeta)
         );
         Assert.That(
-            fileModifier.GetFile("assets/animations/Item Icons/Wearable/spr_ui_item_wearable_lryn_celine_summer_hair_merged.meta.toml"), 
+            fileModifier.GetFile("animations/Item Icons/Wearable/spr_ui_item_wearable_lryn_celine_summer_hair_merged.meta.toml"), 
             new ContainsTomlConstraint(expectedIconMeta)
         );
         Assert.That(
-            fileModifier.GetFile("assets/animations/Item Icons/Wearable/spr_ui_item_wearable_lryn_celine_summer_hair_merged_outline.meta.toml"), 
+            fileModifier.GetFile("animations/Item Icons/Wearable/spr_ui_item_wearable_lryn_celine_summer_hair_merged_outline.meta.toml"), 
             new ContainsTomlConstraint(expectedIconMeta)
         );
 
@@ -241,25 +241,25 @@ public class OutfitTest
             }}
         };
         
-        Assert.That(fileModifier.Exists("assets/shapes/Item Icons/Wearable/poly_ui_item_wearable_lryn_celine_summer_hair_asset.meta.toml"), Is.True);
-        Assert.That(fileModifier.Exists("assets/shapes/Item Icons/Wearable/poly_ui_item_wearable_lryn_celine_summer_hair_body.meta.toml"), Is.True);
-        Assert.That(fileModifier.Exists("assets/shapes/Item Icons/Wearable/poly_ui_item_wearable_lryn_celine_summer_hair_merged.meta.toml"), Is.True);
-        Assert.That(fileModifier.Exists("assets/shapes/Item Icons/Wearable/poly_ui_item_wearable_lryn_celine_summer_hair_merged_outline.meta.toml"), Is.True);
+        Assert.That(fileModifier.Exists("shapes/Item Icons/Wearable/poly_ui_item_wearable_lryn_celine_summer_hair_asset.meta.toml"), Is.True);
+        Assert.That(fileModifier.Exists("shapes/Item Icons/Wearable/poly_ui_item_wearable_lryn_celine_summer_hair_body.meta.toml"), Is.True);
+        Assert.That(fileModifier.Exists("shapes/Item Icons/Wearable/poly_ui_item_wearable_lryn_celine_summer_hair_merged.meta.toml"), Is.True);
+        Assert.That(fileModifier.Exists("shapes/Item Icons/Wearable/poly_ui_item_wearable_lryn_celine_summer_hair_merged_outline.meta.toml"), Is.True);
         
         Assert.That(
-            fileModifier.GetFile("assets/shapes/Item Icons/Wearable/poly_ui_item_wearable_lryn_celine_summer_hair_asset.meta.toml"), 
+            fileModifier.GetFile("shapes/Item Icons/Wearable/poly_ui_item_wearable_lryn_celine_summer_hair_asset.meta.toml"), 
             new ContainsTomlConstraint(expectedIconPoly)
         );
         Assert.That(
-            fileModifier.GetFile("assets/shapes/Item Icons/Wearable/poly_ui_item_wearable_lryn_celine_summer_hair_body.meta.toml"), 
+            fileModifier.GetFile("shapes/Item Icons/Wearable/poly_ui_item_wearable_lryn_celine_summer_hair_body.meta.toml"), 
             new ContainsTomlConstraint(expectedIconPoly)
         );
         Assert.That(
-            fileModifier.GetFile("assets/shapes/Item Icons/Wearable/poly_ui_item_wearable_lryn_celine_summer_hair_merged.meta.toml"), 
+            fileModifier.GetFile("shapes/Item Icons/Wearable/poly_ui_item_wearable_lryn_celine_summer_hair_merged.meta.toml"), 
             new ContainsTomlConstraint(expectedIconPoly)
         );
         Assert.That(
-            fileModifier.GetFile("assets/shapes/Item Icons/Wearable/poly_ui_item_wearable_lryn_celine_summer_hair_merged_outline.meta.toml"), 
+            fileModifier.GetFile("shapes/Item Icons/Wearable/poly_ui_item_wearable_lryn_celine_summer_hair_merged_outline.meta.toml"), 
             new ContainsTomlConstraint(expectedIconPoly)
         );    }
 
@@ -318,29 +318,29 @@ public class OutfitTest
             }}
         };
         
-        Assert.That(fileModifier.Exists("assets/animations/Player/Head Accessory/spr_player_lryn_celine_summer_hair_head_gear.meta.toml"));
-        Assert.That(fileModifier.Exists("assets/shapes/Player/Head Accessory/poly_player_lryn_celine_summer_hair_head_gear.meta.toml"));
+        Assert.That(fileModifier.Exists("animations/Player/Head Accessory/spr_player_lryn_celine_summer_hair_head_gear.meta.toml"));
+        Assert.That(fileModifier.Exists("shapes/Player/Head Accessory/poly_player_lryn_celine_summer_hair_head_gear.meta.toml"));
         
         Assert.That(
-            fileModifier.GetFile("assets/animations/Player/Head Accessory/spr_player_lryn_celine_summer_hair_head_gear.meta.toml"), 
+            fileModifier.GetFile("animations/Player/Head Accessory/spr_player_lryn_celine_summer_hair_head_gear.meta.toml"), 
             new ContainsTomlConstraint(expectedMeta)
         );
         
         Assert.That(
-            fileModifier.GetFile("assets/shapes/Player/Head Accessory/poly_player_lryn_celine_summer_hair_head_gear.meta.toml"), 
+            fileModifier.GetFile("shapes/Player/Head Accessory/poly_player_lryn_celine_summer_hair_head_gear.meta.toml"), 
             new ContainsTomlConstraint(expectedPoly)
         );
         
-        Assert.That(fileModifier.Exists("assets/animations/Player/Head Accessory/spr_player_lryn_celine_summer_hair_head_gear_back.meta.toml"));
-        Assert.That(fileModifier.Exists("assets/shapes/Player/Head Accessory/poly_player_lryn_celine_summer_hair_head_gear_back.meta.toml"));
+        Assert.That(fileModifier.Exists("animations/Player/Head Accessory/spr_player_lryn_celine_summer_hair_head_gear_back.meta.toml"));
+        Assert.That(fileModifier.Exists("shapes/Player/Head Accessory/poly_player_lryn_celine_summer_hair_head_gear_back.meta.toml"));
         
         Assert.That(
-            fileModifier.GetFile("assets/animations/Player/Head Accessory/spr_player_lryn_celine_summer_hair_head_gear_back.meta.toml"), 
+            fileModifier.GetFile("animations/Player/Head Accessory/spr_player_lryn_celine_summer_hair_head_gear_back.meta.toml"), 
             new ContainsTomlConstraint(expectedMeta)
         );
         
         Assert.That(
-            fileModifier.GetFile("assets/shapes/Player/Head Accessory/poly_player_lryn_celine_summer_hair_head_gear_back.meta.toml"), 
+            fileModifier.GetFile("shapes/Player/Head Accessory/poly_player_lryn_celine_summer_hair_head_gear_back.meta.toml"), 
             new ContainsTomlConstraint(expectedPoly)
         );
     }

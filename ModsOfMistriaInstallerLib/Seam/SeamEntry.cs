@@ -23,7 +23,7 @@ public static class SeamEntryKinds
 public record SeamEntry(
     string Id,                        // [[seam]].id or [[engine_fix]].name
     SeamEntryKind Kind,
-    string File,                      // entry path, normalised to "assets/gml/..."
+    string File,                      // an archive entry path such as "gml/objects/Game.gml"
     string Anchor,                    // pristine snippet
     string Replace,                   // seamed snippet
     string Marker,                    // identity token; must appear in Replace

@@ -88,7 +88,7 @@ public class ShippedCatalogLocalTest
 
         Assert.That(rewritten, Is.EqualTo(pristineDirect));
 
-        var std = staged.GetValueOrDefault("assets/gml/scripts/GameplaySystems/Mist/Std.gml");
+        var std = staged.GetValueOrDefault("gml/scripts/GameplaySystems/Mist/Std.gml");
         Assert.That(std, Is.Not.Null);
         Assert.That(std!.Text, Does.Contain("return mmapi_local_get(string(_key));"));
     }

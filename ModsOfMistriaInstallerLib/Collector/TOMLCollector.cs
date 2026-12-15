@@ -84,8 +84,8 @@ public class TOMLCollector
     }
 
     // "momi/" files are compact definitions consumed directly by their own
-    // generators/installers (outfits, furniture, locations) — they aren't
-    // game asset files and shouldn't also be copied verbatim into assets/.
+    // generators/installers (outfits, furniture, locations). They aren't
+    // game asset files and shouldn't also be copied verbatim into the archive.
     private static bool IsUnderMomiFolder(string relativePath) =>
         relativePath.Replace('\\', '/').StartsWith("momi/", StringComparison.OrdinalIgnoreCase);
 

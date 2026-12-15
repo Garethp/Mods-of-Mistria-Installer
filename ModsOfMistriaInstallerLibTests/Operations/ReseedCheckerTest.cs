@@ -40,7 +40,7 @@ public class ReseedCheckerTest
 
     private static MemoryPristineSource Pristine() => new(new Dictionary<string, byte[]>
     {
-        ["assets/gml/StatusEffect.gml"] = Encoding.UTF8.GetBytes(StatusEnum),
+        ["gml/StatusEffect.gml"] = Encoding.UTF8.GetBytes(StatusEnum),
     });
 
     // A player record whose status slots carry the given type names.
@@ -56,7 +56,7 @@ public class ReseedCheckerTest
     {
         var path = Path.Combine(Directory.CreateTempSubdirectory("momi-reseed-test").FullName, "assets.zip");
         using var zip = ZipFile.Open(path, ZipArchiveMode.Create);
-        using var writer = new StreamWriter(zip.CreateEntry("assets/gml/StatusEffect.gml").Open(), new UTF8Encoding(false));
+        using var writer = new StreamWriter(zip.CreateEntry("gml/StatusEffect.gml").Open(), new UTF8Encoding(false));
         writer.Write(enumText);
         return path;
     }

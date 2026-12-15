@@ -20,7 +20,6 @@ namespace Garethp.ModsOfMistriaInstallerLib;
 public class ModInstaller
 {
     private readonly string _fomLocation;
-    private readonly string _assetsLocation;
     private readonly string _atlasDirectory;
     // The game's save directory, for the reseed harvest. Null disables the
     // harvest entirely. It is an explicit dependency rather than resolved
@@ -32,8 +31,7 @@ public class ModInstaller
     {
         _fomLocation    = fomLocation;
         _savesLocation  = savesLocation;
-        _assetsLocation = Path.Combine(fomLocation, "assets");
-        _atlasDirectory = Path.Combine(_assetsLocation, "atlases");
+        _atlasDirectory = "atlases";
     }
 
     public static IEnumerable<IGenerator> GetGenerators()

@@ -142,14 +142,14 @@ deq("  and ends the last with two dots", string_copy(lines[1], string_length(lin
 deq("lines join with a line break", __mmapi_window_join_lines(["a", "b"]), "a\nb");
 
 // A folder path wraps after a slash alone, so each of its names stays whole.
-lines = __mmapi_window_wrap_at("assets/gml/objects/", 204, 3, "/");
+lines = __mmapi_window_wrap_at("gml/objects/", 204, 3, "/");
 deq("a short folder path stays on one line", array_length(lines), 1);
-lines = __mmapi_window_wrap_at("assets/gml/scripts/GameplaySystems/Camera/", 204, 3, "/");
+lines = __mmapi_window_wrap_at("gml/scripts/GameplaySystems/Camera/", 204, 3, "/");
 deq("a long one wraps", array_length(lines), 2);
-deq("  after a slash", lines[0], "assets/gml/scripts/");
-deq("  with the rest on the next line", lines[1], "GameplaySystems/Camera/");
-lines = __mmapi_window_wrap_at("assets/gml/scripts/someauthor_warp_kit/core/", 204, 3, "/");
-deq("a name with underscores is not broken at them", lines[1], "someauthor_warp_kit/core/");
+deq("  after a slash", lines[0], "gml/scripts/GameplaySystems/");
+deq("  with the rest on the next line", lines[1], "Camera/");
+lines = __mmapi_window_wrap_at("gml/scripts/someauthor_warp_kit/core/", 204, 3, "/");
+deq("a name with underscores is not broken at them", lines[0], "gml/scripts/someauthor_warp_kit/");
 deq("a folder path that is empty has no line", array_length(__mmapi_window_wrap_at("", 204, 3, "/")), 0);
 
 deq("an array is summed up by its length", __mmapi_window_summary([1, 2, 3]), "array of 3");
@@ -503,11 +503,11 @@ deq("a break made from mod code reads as its label", __mmapi_window_break_text({
 deq("no break reads as nothing", __mmapi_window_break_text(undefined), "");
 
 var wh_stack = [
-    { path: "assets/gml/scripts/UI/Anchor/Anchor.gml", line: 150, owner: "game" },
+    { path: "gml/scripts/UI/Anchor/Anchor.gml", line: 150, owner: "game" },
     { hidden: true },
-    { path: "assets/gml/scripts/mmapi/mmapi_window.gml", line: 2480, owner: "mmapi" },
-    { path: "assets/gml/scripts/someauthor_warp_kit/core/Warp.gml", line: 212, owner: "warp_kit" },
-    { path: "assets/gml/objects/Game.gml", line: 571, owner: "game" },
+    { path: "gml/scripts/mmapi/mmapi_window.gml", line: 2480, owner: "mmapi" },
+    { path: "gml/scripts/someauthor_warp_kit/core/Warp.gml", line: 212, owner: "warp_kit" },
+    { path: "gml/objects/Game.gml", line: 571, owner: "game" },
 ];
 debug.active_break = { kind: "hook", hook: "ui.menu_opened", game_frame: 4877, stack: wh_stack };
 deq("a break on a hook gives the rows of its stack", array_length(__mmapi_window_stack_rows()), 5);
@@ -515,7 +515,7 @@ deq("  and reads as the hook", __mmapi_window_break_text(debug.active_break), "h
 deq("a row is found by its place", __mmapi_window_stack_row(0).line, 150);
 dcheck("  a hidden row is not", __mmapi_window_stack_row(1) == undefined);
 dcheck("  nor one past the end", __mmapi_window_stack_row(5) == undefined);
-deq("a path's file is what follows its last slash", __mmapi_stack_file_name("assets/gml/objects/Game.gml"), "Game.gml");
+deq("a path's file is what follows its last slash", __mmapi_stack_file_name("gml/objects/Game.gml"), "Game.gml");
 deq("  and a path with no slash is the file", __mmapi_stack_file_name("Game.gml"), "Game.gml");
 
 var wh_pal = __mmapi_window_pal();
@@ -532,7 +532,7 @@ deq("a tap on a hidden row selects nothing", wstate.stack_index, -1);
 __mmapi_window_stack_tapped(3);
 deq("a tap selects the row", wstate.stack_index, 3);
 deq("  which reads as selected", __mmapi_window_stack_selected(3), true);
-deq("  and the footer names its file and line in full", wstate.last_action, "Selected: assets/gml/scripts/someauthor_warp_kit/core/Warp.gml:212");
+deq("  and the footer names its file and line in full", wstate.last_action, "Selected: gml/scripts/someauthor_warp_kit/core/Warp.gml:212");
 
 // What tells one break's stack from the next, so the list is built again only
 // when it has to be.

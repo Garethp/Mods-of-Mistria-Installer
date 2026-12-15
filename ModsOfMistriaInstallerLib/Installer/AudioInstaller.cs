@@ -9,7 +9,7 @@ namespace Garethp.ModsOfMistriaInstallerLib.Installer;
 //
 // ADD: make a custom event callable by a new name.
 //     audio/<Name>.bank + audio/<Name>.meta.toml (asset_kind = "AudioBank"):
-//          the content bank, copied into assets/audio so FMOD loads it. Routes the
+//          the content bank, copied into audio/ in the archive so FMOD loads it. Routes the
 //          event output to a Fields of Mistria bus (e.g. bus:/Music) when building.
 //     audio/<Name>.strings.bank:
 //          NOT installed. Only read to harvest the mod's "event:/…" -> GUID pairs,
@@ -65,7 +65,7 @@ public class AudioInstaller(
         // 1. Merge new event names (ADD).
         MergeEventNames(mod, modEvents, redirectTargets, contentBanks.Count, reportStatus);
 
-        // 2. Install each content bank (+ its .meta.toml) into assets/audio, rewriting its output bus to a game one.
+        // 2. Install each content bank (+ its .meta.toml) into audio/ in the archive, rewriting its output bus to a game one.
         var busConfig = ParseBusConfig(mod, reportStatus);
         var gameBuses = ReadGameBuses();
         foreach (var bankRel in contentBanks)

@@ -23,7 +23,7 @@ public class JsonTest
         
         new MockInstaller().InstallMod(mod, fileModifier);
         
-        Assert.That(fileModifier.GetFile("assets/file/test.json"), new MatchesJsonConstraint(new JObject
+        Assert.That(fileModifier.GetFile("file/test.json"), new MatchesJsonConstraint(new JObject
         {
             { "test", "test" }
         }));
@@ -34,7 +34,7 @@ public class JsonTest
     {
         var fileModifier = new MockFileModifier(new ()
         {
-            { "assets/file/test.json", new JObject
+            { "file/test.json", new JObject
             {
                 { "test", "old" }
             }.ToString()}
@@ -51,7 +51,7 @@ public class JsonTest
         
         new MockInstaller().InstallMod(mod, fileModifier);
         
-        Assert.That(fileModifier.GetFile("assets/file/test.json"), new MatchesJsonConstraint(new JObject
+        Assert.That(fileModifier.GetFile("file/test.json"), new MatchesJsonConstraint(new JObject
         {
             { "test", "new" }
         }));

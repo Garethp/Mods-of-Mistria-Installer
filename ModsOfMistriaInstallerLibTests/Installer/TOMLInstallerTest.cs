@@ -31,7 +31,7 @@ public class TOMLInstallerTest
         Assert.That(installed, Does.Contain("atlas = \"MossCavernWorld\""));
     }
 
-    // Installs one animation meta and returns the text written into assets/
+    // This installs one animation meta and returns the text written at its path in the archive.
     private static string InstallAnimationMeta(string metaToml)
     {
         var mod = new MockMod(new Dictionary<string, object>
@@ -42,6 +42,6 @@ public class TOMLInstallerTest
 
         new MockInstaller().InstallMod(mod, modifier);
 
-        return modifier.GetFile(Path.Combine("assets", "animations", "Modded", "spr_test_thing.meta.toml"));
+        return modifier.GetFile(Path.Combine("animations", "Modded", "spr_test_thing.meta.toml"));
     }
 }

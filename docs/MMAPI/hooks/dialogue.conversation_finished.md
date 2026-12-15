@@ -29,7 +29,7 @@ The drivers that reach this hook, and how often each one fires.
 ### The ctx struct
 
 - `driver` - the `ConversationDriver` that finished. `driver.state` reads `ConversationDriverState.Finished`, and `driver.prompt_index_selected` is the index of the last prompt the player picked, or `undefined` when no prompt was answered.
-- `conversation_name` - the full t2 conversation name inside `assets/t2`, of the form `<folder>/<file>/<table>`. For example, `Conversations/General Dialogue/time_of_day/early_morning_summer`. For a driver `play_conversation()` built, this is the path after the `dialogue.path` filter.
+- `conversation_name` - the full t2 conversation name inside `t2`, of the form `<folder>/<file>/<table>`. For example, `Conversations/General Dialogue/time_of_day/early_morning_summer`. For a driver `play_conversation()` built, this is the path after the `dialogue.path` filter.
 - `npc_id` - the driver's `npc_owner`, the NPC the conversation was started for. When talking to an NPC, it is the NPC the player spoke to. The game generally uses `NpcId.Caldarus` for object inspect lines and `NpcId.Adeline` for cutscene conversations as defaults.
 - `end_actions` - the array of `T2Action` structs that `T2R.conversation_end()` returned, possibly empty. Each entry has already run.
 

@@ -6,7 +6,7 @@ namespace Garethp.ModsOfMistriaInstallerLib.Seam;
 // variable_struct_exists does not exist in this engine's GML.
 public static class ExtensionRegistryRenderer
 {
-    public const string RegistryRel = "assets/gml/scripts/mmapi/mmapi_ext.gml";
+    public const string RegistryRel = "gml/scripts/mmapi/mmapi_ext.gml";
 
     public static string Render(IReadOnlyList<ExtensionRegistryEntry> entries,
         IReadOnlyList<ExtensionRegistryEntry>? vacants = null)

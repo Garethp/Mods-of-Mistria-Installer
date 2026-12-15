@@ -41,15 +41,15 @@ public class AssetsStoreTest
     }
 
     // A vanilla archive as the game ships it: engine files, no marker
-    private void WriteVanillaLive() => WriteZip(LivePath, ("assets/gml/objects/Game.gml", PristineGame));
+    private void WriteVanillaLive() => WriteZip(LivePath, ("gml/objects/Game.gml", PristineGame));
 
     // An archive a previous install left behind: marked, with a mod entry
     private void WriteInstalledLive() => WriteZip(LivePath,
-        ("assets/gml/objects/Game.gml", PristineGame + "// seamed\n"),
-        ("assets/gml/scripts/example_mod/State.gml", "// state\n"),
+        ("gml/objects/Game.gml", PristineGame + "// seamed\n"),
+        ("gml/scripts/example_mod/State.gml", "// state\n"),
         ("manifest.toml", ""));
 
-    private void WriteVanillaBackup() => WriteZip(BackupPath, ("assets/gml/objects/Game.gml", PristineGame));
+    private void WriteVanillaBackup() => WriteZip(BackupPath, ("gml/objects/Game.gml", PristineGame));
 
     private static Dictionary<string, byte[]> ReadEntries(string path)
     {
@@ -83,12 +83,12 @@ public class AssetsStoreTest
     [Test]
     public void ShouldRefreshTheBackupAfterAGameUpdate()
     {
-        WriteZip(BackupPath, ("assets/gml/objects/Game.gml", "// old engine\n"));
+        WriteZip(BackupPath, ("gml/objects/Game.gml", "// old engine\n"));
         WriteVanillaLive();
 
         new AssetsStore(_fom).EnsureBackup();
 
-        Assert.That(ReadEntries(BackupPath)["assets/gml/objects/Game.gml"],
+        Assert.That(ReadEntries(BackupPath)["gml/objects/Game.gml"],
             Is.EqualTo(Encoding.UTF8.GetBytes(PristineGame)));
     }
 
@@ -142,7 +142,7 @@ public class AssetsStoreTest
         store.BeginRebuild();
         store.Commit();
 
-        Assert.That(ReadEntries(LivePath)["assets/gml/objects/Game.gml"],
+        Assert.That(ReadEntries(LivePath)["gml/objects/Game.gml"],
             Is.EqualTo(Encoding.UTF8.GetBytes(PristineGame)));
     }
 
@@ -167,8 +167,8 @@ public class AssetsStoreTest
         store.Commit();
 
         var entries = ReadEntries(LivePath);
-        Assert.That(entries.Keys, Is.EquivalentTo(new[] { "assets/gml/objects/Game.gml" }));
-        Assert.That(entries["assets/gml/objects/Game.gml"], Is.EqualTo(Encoding.UTF8.GetBytes(PristineGame)));
+        Assert.That(entries.Keys, Is.EquivalentTo(new[] { "gml/objects/Game.gml" }));
+        Assert.That(entries["gml/objects/Game.gml"], Is.EqualTo(Encoding.UTF8.GetBytes(PristineGame)));
     }
 
     [Test]
@@ -181,28 +181,28 @@ public class AssetsStoreTest
         var modifier = store.BeginRebuild();
         var copiedLength = new FileInfo(LivePath).Length;
 
-        modifier.Write("assets/gml/scripts/mmapi/mmapi.gml", Encoding.UTF8.GetBytes(new string('x', 1024 * 1024)));
+        modifier.Write("gml/scripts/mmapi/mmapi.gml", Encoding.UTF8.GetBytes(new string('x', 1024 * 1024)));
 
         Assert.That(new FileInfo(LivePath).Length, Is.EqualTo(copiedLength));
 
         store.Commit();
 
-        Assert.That(ReadEntries(LivePath), Contains.Key("assets/gml/scripts/mmapi/mmapi.gml"));
+        Assert.That(ReadEntries(LivePath), Contains.Key("gml/scripts/mmapi/mmapi.gml"));
     }
 
     [Test]
     public void ShouldTruncateAShorterEntryOnByteWrite()
     {
         var longBody = "function step_begin() {\n    // a much longer pristine body\n}\n";
-        WriteZip(LivePath, ("assets/gml/objects/Game.gml", longBody));
+        WriteZip(LivePath, ("gml/objects/Game.gml", longBody));
 
         var store = new AssetsStore(_fom);
         store.EnsureBackup();
         var modifier = store.BeginRebuild();
-        modifier.Write("assets/gml/objects/Game.gml", Encoding.UTF8.GetBytes("// short\n"));
+        modifier.Write("gml/objects/Game.gml", Encoding.UTF8.GetBytes("// short\n"));
         store.Commit();
 
-        Assert.That(ReadEntries(LivePath)["assets/gml/objects/Game.gml"],
+        Assert.That(ReadEntries(LivePath)["gml/objects/Game.gml"],
             Is.EqualTo(Encoding.UTF8.GetBytes("// short\n")));
     }
 
@@ -289,7 +289,7 @@ public class AssetsStoreTest
         store.EnsureBackup();
         var modifier = store.BeginRebuild();
         modifier.Write("manifest.toml", "");
-        modifier.Write("assets/gml/scripts/example_mod/State.gml", Encoding.UTF8.GetBytes("// state\n"));
+        modifier.Write("gml/scripts/example_mod/State.gml", Encoding.UTF8.GetBytes("// state\n"));
         store.Commit();
         var first = EntryHashes(LivePath);
 
@@ -297,7 +297,7 @@ public class AssetsStoreTest
         store.EnsureBackup();
         modifier = store.BeginRebuild();
         modifier.Write("manifest.toml", "");
-        modifier.Write("assets/gml/scripts/example_mod/State.gml", Encoding.UTF8.GetBytes("// state\n"));
+        modifier.Write("gml/scripts/example_mod/State.gml", Encoding.UTF8.GetBytes("// state\n"));
         store.Commit();
 
         Assert.That(EntryHashes(LivePath), Is.EqualTo(first));
@@ -319,7 +319,7 @@ public class AssetsStoreTest
     public void ShouldCleanUpWithoutRestoringWhenTheLiveArchiveIsUnmarked()
     {
         WriteVanillaLive();
-        WriteZip(BackupPath, ("assets/gml/objects/Game.gml", "// stale pre-update engine\n"));
+        WriteZip(BackupPath, ("gml/objects/Game.gml", "// stale pre-update engine\n"));
         var before = File.ReadAllBytes(LivePath);
 
         var restored = new AssetsStore(_fom).Uninstall();

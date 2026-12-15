@@ -7,7 +7,7 @@ namespace ModsOfMistriaInstallerLibTests.Seam;
 [TestFixture]
 public class ExtensionVacancyAndRegistryTest
 {
-    private const string NpcIdRel = "assets/gml/NpcId.gml";
+    private const string NpcIdRel = "gml/NpcId.gml";
 
     private const string NpcIdPristine =
         "enum NpcId {\n    Adeline,\n    Balor,\n    LEN\n}\n";
@@ -78,8 +78,8 @@ public class ExtensionVacancyAndRegistryTest
 
         var added = Run([], ledger);
 
-        Assert.That(added.Keys, Does.Contain("assets/fiddle/npcs/modx_luna.toml"));
-        var stub = Text(added, "assets/fiddle/npcs/modx_luna.toml");
+        Assert.That(added.Keys, Does.Contain("fiddle/npcs/modx_luna.toml"));
+        var stub = Text(added, "fiddle/npcs/modx_luna.toml");
         Assert.That(stub, Does.Contain("name = \"Departed Villager\""));
         Assert.That(stub, Does.Contain("ordinal = 2"));
     }
@@ -92,7 +92,7 @@ public class ExtensionVacancyAndRegistryTest
 
         var added = Run([Reg("modx_luna")], ledger);
 
-        Assert.That(added.Keys, Has.No.Member("assets/fiddle/npcs/modx_luna.toml"));
+        Assert.That(added.Keys, Has.No.Member("fiddle/npcs/modx_luna.toml"));
     }
 
     [Test]
@@ -106,7 +106,7 @@ public class ExtensionVacancyAndRegistryTest
     public void ShouldRefuseToOverwriteAnExistingArchiveEntry()
     {
         var ledger = new MemoryExtensionLedger(("roster", new ExtensionAssignment("modx_luna", 2, "mod.x")));
-        var pristine = Pristine(("assets/fiddle/npcs/modx_luna.toml", "name = \"Real\"\n"));
+        var pristine = Pristine(("fiddle/npcs/modx_luna.toml", "name = \"Real\"\n"));
 
         var exception = Assert.Throws<SeamStagingException>(() => Run([], ledger, pristine));
 
@@ -152,7 +152,7 @@ public class ExtensionVacancyAndRegistryTest
         Assert.That(vacant, Does.Contain("\"modx_gone\", 2,"));
         Assert.That(vacant, Does.Not.Contain("modx_here"));
         // ...and the vacancy's stub data is emitted, because its member exists
-        Assert.That(added.Keys, Does.Contain("assets/fiddle/npcs/modx_gone.toml"));
+        Assert.That(added.Keys, Does.Contain("fiddle/npcs/modx_gone.toml"));
     }
 
     [Test]
