@@ -6,21 +6,23 @@ namespace Garethp.ModsOfMistriaInstallerLib.Utils;
 public class ZipFileModifier(ZipArchive archive) : IFileModifier
 {
     private ZipArchive _archive = archive;
+    private readonly bool _prefixed = ArchiveLayout.IsPrefixed(archive.Entries.Select(e => e.FullName));
+
+    private string Entry(string file) => ArchiveLayout.ToEntry(file.Replace('\\', '/'), _prefixed);
 
     public bool Exists(string file)
     {
-        file = file.Replace('\\', '/');
-        return _archive.GetEntry(file) != null || _archive.GetEntry($"{file}/") != null;
+        var entry = Entry(file);
+        return _archive.GetEntry(entry) != null || _archive.GetEntry($"{entry}/") != null;
     }
 
     public string[] FindFiles(string path, string pattern)
     {
-        path = path.Replace('\\', '/');
         return _archive
                 .Entries
-                .Select(entry => entry.FullName)
+                .Select(entry => ArchiveLayout.ToName(entry.FullName, _prefixed))
                 .Where(name => 
-                    name.StartsWith(path) && name.Contains(pattern) && !name.EndsWith('/')
+                    name.StartsWith(path.Replace('\\', '/')) && name.Contains(pattern) && !name.EndsWith('/')
                 )
                 .ToArray()
             ;
@@ -39,8 +41,7 @@ public class ZipFileModifier(ZipArchive archive) : IFileModifier
 
     public Stream GetReadStream(string file)
     {
-        file = file.Replace('\\', '/');
-        var entry = _archive.GetEntry(file);
+        var entry = _archive.GetEntry(Entry(file));
         if (entry == null)
             throw new FileNotFoundException(file);
 
@@ -67,10 +68,8 @@ public class ZipFileModifier(ZipArchive archive) : IFileModifier
 
     public Stream GetWriteStream(string file)
     {
-        file = file.Replace('\\', '/');
-        var entry = _archive.GetEntry(file);
-        if (entry == null)
-            entry = _archive.CreateEntry(file);
+        var name = Entry(file);
+        var entry = _archive.GetEntry(name) ?? _archive.CreateEntry(name);
         
         var stream = entry.Open();
         return stream;

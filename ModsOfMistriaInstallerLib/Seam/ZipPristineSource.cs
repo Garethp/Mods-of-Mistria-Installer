@@ -1,9 +1,11 @@
 using System.IO.Compression;
+using Garethp.ModsOfMistriaInstallerLib.Utils;
 
 namespace Garethp.ModsOfMistriaInstallerLib.Seam;
 
 // Read-only accessor over a pristine assets zip (`assets.bak.zip`, or any
-// build zip for the seam check). The central directory is read once into a
+// build zip for the seam check). Entry names are always "assets/"-prefixed here,
+// whichever layout the archive has. The central directory is read once into a
 // name → entry map, so a batch of reads parses it once, not once per entry.
 public class ZipPristineSource : IPristineSource, IDisposable
 {
@@ -16,7 +18,8 @@ public class ZipPristineSource : IPristineSource, IDisposable
             throw new FileNotFoundException($"pristine backup not found: {zipPath}", zipPath);
         _archive = ZipFile.OpenRead(zipPath);
         _entries = [];
-        foreach (var entry in _archive.Entries) _entries[entry.FullName] = entry;
+        var prefixed = ArchiveLayout.IsPrefixed(_archive.Entries.Select(e => e.FullName));
+        foreach (var entry in _archive.Entries) _entries[ArchiveLayout.ToName(entry.FullName, prefixed)] = entry;
     }
 
     public bool Has(string entry) => _entries.ContainsKey(entry);

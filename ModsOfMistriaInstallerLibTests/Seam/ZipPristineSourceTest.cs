@@ -50,6 +50,20 @@ public class ZipPristineSourceTest
     }
 
     [Test]
+    public void ShouldPrefixEntriesOfAnArchiveWithoutTheAssetsRoot()
+    {
+        // game 1.0.9 stores "gml/..." at the archive root; callers still ask for "assets/gml/..."
+        WriteZip("gml/a.gml", "animations/spr_x.meta.toml");
+
+        using var pristine = new ZipPristineSource(_zipPath);
+
+        Assert.That(pristine.Has("assets/gml/a.gml"), Is.True);
+        Assert.That(pristine.Has("gml/a.gml"), Is.False);
+        Assert.That(pristine.GmlFiles(), Is.EqualTo(new[] { "assets/gml/a.gml" }));
+        Assert.That(pristine.AssetNames(), Does.Contain("spr_x"));
+    }
+
+    [Test]
     public void ShouldAnswerForTheNewArchiveAfterReopen()
     {
         // a game update swaps the zip: a fresh accessor must answer for the
