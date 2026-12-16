@@ -4977,9 +4977,10 @@ marker  = "mmapi_monster_status_overlay"
 # may name. They let a save load when a name no longer resolves.
 
 # The GAME_STATS structs for perks, menu_opens, npcs_spoken_to and
-# location_visits are name-keyed and seeded only at new-game and at
-# version-migration, both through patch_game_stats. A same-version save
-# therefore never seeds keys for content added after it was written, and the
+# location_visits are name-keyed and seeded only at new game, at version
+# migration and when a save carries no stats file, each through
+# patch_game_stats. A same-version save that carries one therefore never
+# seeds keys for content added after it was written, and the
 # engine's raw `[$ key] += 1` sites crash with `bad unary op "inc" undefined`
 # on first touch. The first arrival in a mod-added location dies at the
 # location_visits increment, and the recipe and crafting sites increment
@@ -4993,9 +4994,17 @@ name    = "game_stats_seed_on_load"
 file    = "gml/scripts/GameplaySystems/Cycle/LoadGame.gml"
 anchor  = '''
     GAME_STATS = files.game_stats;
+    if GAME_STATS == undefined {
+        GAME_STATS = GameStats();
+        patch_game_stats(GAME_STATS);
+    }
 '''
 replace = '''
     GAME_STATS = files.game_stats;
+    if GAME_STATS == undefined {
+        GAME_STATS = GameStats();
+        patch_game_stats(GAME_STATS);
+    }
     patch_game_stats(GAME_STATS); // mmapi_game_stats_seed
 '''
 marker  = "mmapi_game_stats_seed"
