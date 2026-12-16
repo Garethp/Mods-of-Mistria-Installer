@@ -1,5 +1,6 @@
 ﻿using Garethp.ModsOfMistriaInstallerLib.Collector;
 using Garethp.ModsOfMistriaInstallerLib.ModTypes;
+using Garethp.ModsOfMistriaInstallerLib.SpriteTags;
 using Newtonsoft.Json.Linq;
 using Tomlyn;
 using Tomlyn.Model;
@@ -15,12 +16,17 @@ public class GeneratedInformation
     public Dictionary<string, AnimationGroup> AnimationGroups = [];
 
     public List<FileItem> Mist = [];
+
+    // Holds links between sprites, which are written as tags once every mod
+    // has placed its sprites.
+    public List<SpriteLink> SpriteLinks = [];
     
     public void Merge(GeneratedInformation information)
     {
         Toml.AddRange(information.Toml);
         Json.AddRange(information.Json);
         Mist.AddRange(information.Mist);
+        SpriteLinks.AddRange(information.SpriteLinks);
         
         foreach (var key in information.AnimationGroups.Keys)
         {

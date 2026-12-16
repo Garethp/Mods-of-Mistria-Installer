@@ -2,19 +2,19 @@ using Garethp.ModsOfMistriaInstallerLib.Generator;
 using Garethp.ModsOfMistriaInstallerLib.Models;
 using Garethp.ModsOfMistriaInstallerLib.Models.MOMI;
 using Garethp.ModsOfMistriaInstallerLib.ModTypes;
+using Garethp.ModsOfMistriaInstallerLib.SpriteTags;
 using Garethp.ModsOfMistriaInstallerLib.Utils;
-using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
 using Tomlyn;
 using Tomlyn.Model;
 
 namespace Garethp.ModsOfMistriaInstallerLib.Installer;
 
-// Processes momi/outfit/*.toml compact definitions and generates the data-layer
-// content that ImageInstaller/TOMLInstaller can't reach through virtual files:
-//   • fiddle/player_assets.toml  — one [id] entry per outfit
-//   • data_files/animation/generated/outlines.json  — icon → outline mapping
-//   • data_files/animation/generated/player_asset_parts.json  — id → slot → sprite
+// Processes momi/outfit/*.toml compact definitions and produces the data-layer
+// content that ImageInstaller and TOMLInstaller cannot reach through virtual
+// files. Each outfit gets one [id] entry in fiddle/player_assets.toml, an
+// outline link from its item icon to the icon's outline sprite, and an outfit
+// link from each of its player sprites to the outfit and slot the sprite is
+// drawn for.
 public class OutfitInstaller(
     Dictionary<string, string> fileNameUidMapping,
     IFileModifier _fileModifier)
@@ -37,8 +37,8 @@ public class OutfitInstaller(
             foreach (var (_, def) in OutfitDefinition.ParseAll(content))
             {
                 InstallFiddle(def, reportStatus);
-                InstallOutlines(def, reportStatus);
-                InstallPlayerAssetParts(mod, def, reportStatus);
+                AddOutlineLink(def, generatedInformation);
+                AddOutfitLinks(mod, def, generatedInformation);
                 reportStatus($"Generated outfit data for: {def.Id}", "");
             }
         }
@@ -75,75 +75,48 @@ public class OutfitInstaller(
     }
 
 
-    private void InstallOutlines(OutfitFile def, Action<string, string> reportStatus)
+    private void AddOutlineLink(OutfitFile def, GeneratedInformation generatedInformation)
     {
-        var dest = DestinationPath("data_files/animation/outlines.json");
-
-        JObject patch;
         if (OutfitGenerator.IsComplexSlot(def.UiSlot))
         {
-            // Complex slots (beard/eyes/face_gear/facial_hair/hair):
-            // outlines.json maps _merged → _merged_outline
+            // A complex slot (beard, eyes, face_gear, facial_hair or hair) links
+            // its merged icon to its outline, which is the merged outline unless
+            // the outfit names one.
             var mergedSprite  = $"spr_ui_item_wearable_{def.Id}_merged";
             var outlineSprite = def.OutlineSprite ?? $"spr_ui_item_wearable_{def.Id}_merged_outline";
-            patch = new JObject { [mergedSprite] = outlineSprite };
+            generatedInformation.SpriteLinks.Add(SpriteLink.Outline(mergedSprite, outlineSprite));
         }
         else
         {
-            // Simple slots: icon sprite (derived from ID) → outline sprite
+            // A simple slot links the icon sprite named after the id to the outline sprite.
             var derivedIconSprite = $"spr_ui_item_wearable_{def.Id}";
-            patch = new JObject { [derivedIconSprite] = def.ResolvedOutlineSprite };
+            generatedInformation.SpriteLinks.Add(SpriteLink.Outline(derivedIconSprite, def.ResolvedOutlineSprite));
         }
-        MergeJson(dest, patch);
     }
 
 
-    private void InstallPlayerAssetParts(IMod mod, OutfitFile def, Action<string, string> reportStatus)
+    private void AddOutfitLinks(IMod mod, OutfitFile def, GeneratedInformation generatedInformation)
     {
-        var dest = DestinationPath("data_files/animation/player_asset_parts.json");
-
         var parts = OutfitGenerator.GetParts(def.UiSlot);
-        JObject itemParts;
         if (parts != null)
         {
+            // A multi-part slot links each part the mod ships, with the part as its slot.
             var folder = OutfitGenerator.GetPlayerFolder(def.UiSlot);
-            itemParts = new JObject();
             foreach (var part in parts)
             {
                 var sprite = $"spr_player_{def.Id}_{part}";
                 if (folder != null && !mod.FileExists($"animations/{folder}/{sprite}.png")) continue;
-                itemParts[part] = sprite;
+                generatedInformation.SpriteLinks.Add(SpriteLink.Outfit(sprite, def.Id, part));
             }
         }
         else
         {
             // Single-part slot
-            itemParts = new JObject
-            {
-                [OutfitGenerator.GetFiddleSlot(def.UiSlot)] = OutfitGenerator.ResolveOutfitSprite(def)
-            };
-        }
-
-        MergeJson(dest, new JObject { [def.Id] = itemParts });
-    }
-
-    // ── Helpers ───────────────────────────────────────────────────────────────
-
-    private void MergeJson(string destPath, JObject patch)
-    {
-        if (_fileModifier.Exists(destPath))
-        {
-            var existing = JObject.Parse(_fileModifier.Read(destPath));
-            existing.Merge(patch, new JsonMergeSettings
-            {
-                MergeArrayHandling    = MergeArrayHandling.Union,
-                MergeNullValueHandling = MergeNullValueHandling.Merge,
-            });
-            _fileModifier.Write(destPath, existing.ToString(Formatting.Indented));
-        }
-        else
-        {
-            _fileModifier.Write(destPath, patch.ToString(Formatting.Indented));
+            generatedInformation.SpriteLinks.Add(SpriteLink.Outfit(
+                OutfitGenerator.ResolveOutfitSprite(def),
+                def.Id,
+                OutfitGenerator.GetFiddleSlot(def.UiSlot)
+            ));
         }
     }
 }

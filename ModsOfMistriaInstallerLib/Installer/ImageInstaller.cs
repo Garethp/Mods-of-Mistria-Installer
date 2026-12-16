@@ -64,6 +64,19 @@ public class ImageInstaller(
                 }
             }
 
+            // A meta with neither id lands on a sprite the archive already holds,
+            // so it replaces that sprite under the sprite's own id, the way
+            // images/replace/ does. Other sprites link to a sprite by its id, so
+            // a new id would cut those links.
+            if (string.IsNullOrEmpty(metaToml.Meta?.ReplaceId) && string.IsNullOrEmpty(metaToml.Meta?.Id) &&
+                ExistingMetaId(animationGroup.AnimationMetaRelPath!.FilePath) is { } existingId)
+            {
+                FileNameUIDMapping[animationGroup.BaseName] = existingId;
+                IDManager.RegisterId(existingId);
+                atlasUtils.RemoveById(existingId);
+                reportStatus($"Replacing {animationGroup.BaseName} under its own id {existingId}", "");
+            }
+
             using var pngStream = mod.ReadFileAsStream(animationGroup.PngRelPath!);
             var id = atlasUtils.AddStrip(
                 metaToml.Asset.Atlas,
@@ -247,6 +260,24 @@ public class ImageInstaller(
 
         reportStatus($"Merged LUT {spriteName} → {merged.Width} colour columns (id {packed})", "");
         return true;
+    }
+
+    // Returns the id of the meta already at a sprite's install path, or null
+    // when the path holds no meta or the meta carries no id.
+    private string? ExistingMetaId(string relPath)
+    {
+        var dest = DestinationPath(relPath).Replace(Path.DirectorySeparatorChar, '/');
+        if (!fileModifier.Exists(dest)) return null;
+
+        try
+        {
+            var existing = TomlSerializer.Deserialize<SpriteMetaFile>(fileModifier.Read(dest));
+            return string.IsNullOrEmpty(existing?.Meta?.Id) ? null : existing.Meta.Id;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
     }
 
     // This searches animations/ in the archive recursively for a meta.toml matching the sprite name.

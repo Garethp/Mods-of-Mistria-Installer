@@ -89,13 +89,39 @@ public class ImageInstallerTest
         });
     }
 
+    [Test]
+    public void ShouldMergeTheReplacementMetasTagsByKindIntoTheGameMeta()
+    {
+        var (modifier, _) = InstallReplacement(MakePng(8, 8), """
+            [meta_properties]
+            id = "19f4c499cafbf498"
+            asset_kind = "Animation"
+
+            [asset_properties]
+            frame_size = [8, 8]
+            tags = ["shadow=fa3c5451f9fcc54b", "outline=917b4a664db61", "manual-load"]
+            """, """
+            [asset_properties]
+            tags = ["outline=1000000000000002", "outfit=test_outfit,torso"]
+            """);
+
+        var meta = TomlSerializer.Deserialize<SpriteMetaFile>(modifier.GetFile(GameMetaPath))!;
+        Assert.That(meta.Asset?.Tags, Is.EquivalentTo(new[]
+        {
+            "shadow=fa3c5451f9fcc54b", "manual-load", "outline=1000000000000002", "outfit=test_outfit,torso",
+        }));
+    }
+
     // Installs one images/replace/ mod against a game tree holding a single sprite.
-    private static (MockFileModifier, List<string>) InstallReplacement(byte[] pngBytes, string gameMeta)
+    // A mod meta, when given, sits next to the replacement PNG.
+    private static (MockFileModifier, List<string>) InstallReplacement(byte[] pngBytes, string gameMeta,
+        string? modMeta = null)
     {
         var mod = new MockMod(new Dictionary<string, object>
         {
             { "images/replace/spr_test_clouds.png", pngBytes },
         });
+        if (modMeta is not null) mod.SetFile("images/replace/spr_test_clouds.meta.toml", modMeta);
         var modifier = new MockFileModifier(new Dictionary<string, string>
         {
             { GameMetaPath, gameMeta },

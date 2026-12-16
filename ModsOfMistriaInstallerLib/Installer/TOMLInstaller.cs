@@ -1,6 +1,7 @@
 using Garethp.ModsOfMistriaInstallerLib.Collector;
 using Garethp.ModsOfMistriaInstallerLib.ModTypes;
 using Garethp.ModsOfMistriaInstallerLib.Operations;
+using Garethp.ModsOfMistriaInstallerLib.SpriteTags;
 using Garethp.ModsOfMistriaInstallerLib.Utils;
 using Tomlyn;
 using Tomlyn.Model;
@@ -58,12 +59,33 @@ public class TOMLInstaller(
         }
         else
         {
-            if (!FileNameUIDMapping.TryGetValue(group.BaseName, out var id))
-            {
+            // A meta that names neither id and lands on a sprite the archive
+            // already holds keeps that sprite's id, because other sprites link to
+            // it by id. The sprite at this path decides, not another sprite that
+            // shares its name. A replace_id was resolved by ImageInstaller.
+            var namesReplaceId = meta.TryGetValue("replace_id", out var replaceId) &&
+                                 replaceId is string replaceText && replaceText.Length > 0;
+            var id = namesReplaceId ? null : ExistingMetaId(dest);
+            if (id is null && !FileNameUIDMapping.TryGetValue(group.BaseName, out id))
                 id = IDManager.GenerateUniqueId();
-                FileNameUIDMapping[group.BaseName] = id;
-            }
+            FileNameUIDMapping[group.BaseName] = id;
             meta["id"] = id;
+        }
+
+        // Tags carry a sprite's links to other sprites, so a mod meta's tags
+        // merge into the tags already there by kind instead of replacing them.
+        if (modifier.Exists(dest) && AssetProperties(toml) is { } incoming &&
+            incoming.TryGetValue("tags", out var incomingTags) && incomingTags is TomlArray incomingArray)
+        {
+            var existingMeta = TomlSerializer.Deserialize<TomlTable>(modifier.Read(dest));
+            var existingTags = AssetProperties(existingMeta) is { } existing &&
+                               existing.TryGetValue("tags", out var tagsValue) && tagsValue is TomlArray existingArray
+                ? existingArray.OfType<string>().ToList()
+                : [];
+            var merged = SpriteTagMerge.Merge(existingTags, incomingArray.OfType<string>().ToList())!;
+            var array = new TomlArray();
+            foreach (var tag in merged) array.Add(tag);
+            incoming["tags"] = array;
         }
 
         // The installed meta names the atlas the frames actually landed in:
@@ -131,6 +153,29 @@ public class TOMLInstaller(
         MOMIOperations.MergeTomlTables(destToml, sourceToml);
         
         modifier.Write(destPath, TomlSerializer.Serialize(destToml));
+    }
+
+    private static TomlTable? AssetProperties(TomlTable meta) =>
+        meta.TryGetValue("asset_properties", out var value) && value is TomlTable table ? table : null;
+
+    // Returns the id of the meta already at a destination, or null when there
+    // is none or it carries no id.
+    private string? ExistingMetaId(string dest)
+    {
+        if (!modifier.Exists(dest)) return null;
+
+        try
+        {
+            var existing = TomlSerializer.Deserialize<TomlTable>(modifier.Read(dest));
+            return existing.TryGetValue("meta_properties", out var props) && props is TomlTable properties &&
+                   properties.TryGetValue("id", out var id) && id is string text && text.Length > 0
+                ? text
+                : null;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
     }
 
     private static TomlTable EnsureTable(TomlTable parent, string key)

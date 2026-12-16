@@ -21,7 +21,7 @@ public class OutfitGenerator
     // AnimationSuffix: the suffix used in the player animation sprite name when it
     //   differs from the ui_slot value (e.g. beard items use _facial_hair, not _beard).
     //   null = use the ui_slot value as-is.
-    // FiddleSlot: the slot key written to player_asset_parts.json when it differs from
+    // FiddleSlot: the slot an outfit link names when it differs from
     //   the ui_slot value the mod creator writes. null = use the ui_slot value as-is.
     // HasLut: whether this slot type uses a LUT sprite. Some slots (beard, facial_hair)
     //   have no LUT; the LUT is still generated if the mod creator explicitly sets one.
@@ -48,11 +48,11 @@ public class OutfitGenerator
         ["underwear"]   = new(32, 32, 48, "Player", "Player/Underwear",        0.025f, "Left", "Top", Parts: ["torso", "legs"]),
     };
 
-    // Used by OutfitInstaller to know which outlines.json pattern to write.
+    // Tells OutfitInstaller which icon sprite carries the outline link.
     internal static bool IsComplexSlot(string uiSlot) =>
         SlotConfigs.TryGetValue(uiSlot, out var cfg) && cfg.ComplexIcons;
 
-    // The slot key written to player_asset_parts.json (may differ from ui_slot).
+    // Returns the slot an outfit link names, which may differ from ui_slot.
     internal static string GetFiddleSlot(string uiSlot) =>
         SlotConfigs.TryGetValue(uiSlot, out var cfg) ? (cfg.FiddleSlot ?? uiSlot) : uiSlot;
 
@@ -389,7 +389,7 @@ public class OutfitGenerator
         string? SharedLutSprite  = null,
         // When set: this slot has multiple animation parts (e.g. torso, sleeve_left, legs).
         // Each part generates its own animation meta.toml using spr_player_{id}_{part} naming,
-        // and all parts are written to player_asset_parts.json.
+        // and each part the mod provides gets an outfit link with the part as its slot.
         // AnimationSuffix and FiddleSlot are ignored when Parts is set.
         string[]? Parts          = null);
 }

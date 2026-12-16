@@ -88,19 +88,20 @@ public class OutfitTest
             new ContainsTomlConstraint(FixtureHandler.ReadAllText("OutfitMod/output/player_assets.toml"))
         );
         
-        // Check that it was inserted in outlines.json
-        Assert.That(fileModifier.Exists("data_files/animation/outlines.json"), Is.True);
+        // Check that the icon is tagged with its outline's id
+        var outlineId = MetaId(fileModifier, "animations/Item Icons/Wearable/spr_ui_item_wearable_lryn_celine_summer_skirt_outline.meta.toml");
         Assert.That(
-            fileModifier.GetFile("data_files/animation/outlines.json"),
-            new ContainsJsonConstraint(FixtureHandler.ReadAllText("OutfitMod/output/outlines.json"))
+            Tags(fileModifier, "animations/Item Icons/Wearable/spr_ui_item_wearable_lryn_celine_summer_skirt.meta.toml"),
+            Is.EqualTo(new[] { $"outline={outlineId}" })
         );
-        
-        // Check that it was inserted into player_asset_parts.json
-        Assert.That(fileModifier.Exists("data_files/animation/player_asset_parts.json"), Is.True);
+
+        // Check that the player sprite is tagged with its outfit and slot
         Assert.That(
-            fileModifier.GetFile("data_files/animation/player_asset_parts.json"),
-            new ContainsJsonConstraint(FixtureHandler.ReadAllText("OutfitMod/output/player_asset_parts.json"))
+            Tags(fileModifier, "animations/Player/Skirts/spr_player_lryn_celine_summer_skirt_waist.meta.toml"),
+            Is.EqualTo(new[] { "outfit=lryn_celine_summer_skirt,waist" })
         );
+
+        Assert.That(SpriteLinkJsonFiles.Where(fileModifier.Exists), Is.Empty);
     }
     
     [Test]
@@ -261,7 +262,15 @@ public class OutfitTest
         Assert.That(
             fileModifier.GetFile("shapes/Item Icons/Wearable/poly_ui_item_wearable_lryn_celine_summer_hair_merged_outline.meta.toml"), 
             new ContainsTomlConstraint(expectedIconPoly)
-        );    }
+        );
+
+        // Check that the merged icon is tagged with the merged outline's id
+        var outlineId = MetaId(fileModifier, "animations/Item Icons/Wearable/spr_ui_item_wearable_lryn_celine_summer_hair_merged_outline.meta.toml");
+        Assert.That(
+            Tags(fileModifier, "animations/Item Icons/Wearable/spr_ui_item_wearable_lryn_celine_summer_hair_merged.meta.toml"),
+            Is.EqualTo(new[] { $"outline={outlineId}" })
+        );
+    }
 
     [Test]
     public void ShouldHandleMultiPartOutfits()
@@ -343,5 +352,37 @@ public class OutfitTest
             fileModifier.GetFile("shapes/Player/Head Accessory/poly_player_lryn_celine_summer_hair_head_gear_back.meta.toml"), 
             new ContainsTomlConstraint(expectedPoly)
         );
+
+        // Check that each part is tagged with the outfit and the part as its slot
+        Assert.That(
+            Tags(fileModifier, "animations/Player/Head Accessory/spr_player_lryn_celine_summer_hair_head_gear.meta.toml"),
+            Is.EqualTo(new[] { "outfit=lryn_celine_summer_hair,head_gear" })
+        );
+        Assert.That(
+            Tags(fileModifier, "animations/Player/Head Accessory/spr_player_lryn_celine_summer_hair_head_gear_back.meta.toml"),
+            Is.EqualTo(new[] { "outfit=lryn_celine_summer_hair,head_gear_back" })
+        );
     }
+
+    // The game reads links between sprites from the tags on their meta files,
+    // so an install writes none of these files.
+    private static readonly string[] SpriteLinkJsonFiles =
+    [
+        "data_files/animation/outlines.json",
+        "data_files/animation/shadow_manifest.json",
+        "data_files/animation/player_asset_parts.json",
+        "data_files/animation/player_tools.json",
+    ];
+
+    private static TomlTable ReadToml(MockFileModifier fileModifier, string path) =>
+        TomlSerializer.Deserialize<TomlTable>(fileModifier.GetFile(path))!;
+
+    private static string MetaId(MockFileModifier fileModifier, string path) =>
+        (string)((TomlTable)ReadToml(fileModifier, path)["meta_properties"])["id"];
+
+    private static string[] Tags(MockFileModifier fileModifier, string path) =>
+        ReadToml(fileModifier, path)["asset_properties"] is TomlTable properties &&
+        properties.TryGetValue("tags", out var tags) && tags is TomlArray array
+            ? array.OfType<string>().ToArray()
+            : [];
 }
