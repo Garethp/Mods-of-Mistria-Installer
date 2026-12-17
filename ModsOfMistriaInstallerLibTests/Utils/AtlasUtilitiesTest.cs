@@ -38,7 +38,7 @@ public class AtlasUtilitiesTest
             Strip(8, 8, new Rectangle(2, 3, 4, 3), new Rectangle(0, 0, 8, 8)),
             new Dictionary<string, string>(), "test_sprite"));
 
-        var placements = Placements("assets/atlases/DefaultAtlas_0.meta.toml");
+        var placements = Placements("atlases/DefaultAtlas_0.meta.toml");
 
         Assert.That(placements, Has.Count.EqualTo(2));
         Assert.That(placements[0], Is.EqualTo(new[] { 1, 1, 4, 3, 8, 8, 2, 3 }));
@@ -52,7 +52,7 @@ public class AtlasUtilitiesTest
             Strip(8, 8, new Rectangle(0, 0, 0, 0)),
             new Dictionary<string, string>(), "blank_sprite"));
 
-        var placements = Placements("assets/atlases/DefaultAtlas_0.meta.toml");
+        var placements = Placements("atlases/DefaultAtlas_0.meta.toml");
 
         Assert.That(placements[0], Is.EqualTo(new[] { 1, 1, 1, 1, 8, 8, 0, 0 }));
     }
@@ -67,10 +67,10 @@ public class AtlasUtilitiesTest
 
         Assert.That(AtlasEntries(), Is.EqualTo(new[]
         {
-            "assets/atlases/DefaultAtlas_0.meta.toml",
-            "assets/atlases/DefaultAtlas_0.png",
+            "atlases/DefaultAtlas_0.meta.toml",
+            "atlases/DefaultAtlas_0.png",
         }));
-        Assert.That(Placements("assets/atlases/DefaultAtlas_0.meta.toml"), Has.Count.EqualTo(4));
+        Assert.That(Placements("atlases/DefaultAtlas_0.meta.toml"), Has.Count.EqualTo(4));
     }
 
     [Test]
@@ -80,7 +80,7 @@ public class AtlasUtilitiesTest
             Strip(4, 4, new Rectangle(0, 0, 4, 4)),
             new Dictionary<string, string>(), "world_sprite"));
 
-        Assert.That(AtlasEntries(), Does.Contain("assets/atlases/MossCavernWorldAtlas_0.meta.toml"));
+        Assert.That(AtlasEntries(), Does.Contain("atlases/MossCavernWorldAtlas_0.meta.toml"));
     }
 
     [Test]
@@ -96,7 +96,7 @@ public class AtlasUtilitiesTest
             Strip(8, 8, new Rectangle(0, 0, 8, 8)),
             new Dictionary<string, string>(), "test_sprite"));
 
-        var placements = Placements("assets/atlases/DefaultAtlas_0.meta.toml");
+        var placements = Placements("atlases/DefaultAtlas_0.meta.toml");
 
         Assert.That(placements[0], Is.EqualTo(new[] { 1, 1, 10, 10, 12, 12, 1, 1 }));
         Assert.That(placements[1], Is.EqualTo(new[] { 11, 1, 8, 8, 8, 8, 0, 0 }));
@@ -121,8 +121,8 @@ public class AtlasUtilitiesTest
             Strip(30, 30, new Rectangle(0, 0, 30, 30)),
             new Dictionary<string, string>(), "big_sprite"));
 
-        Assert.That(AtlasEntries(), Does.Contain("assets/atlases/DefaultAtlas_1.meta.toml"));
-        Assert.That(SrgbOf("assets/atlases/DefaultAtlas_1.meta.toml"), Is.EqualTo(srgb),
+        Assert.That(AtlasEntries(), Does.Contain("atlases/DefaultAtlas_1.meta.toml"));
+        Assert.That(SrgbOf("atlases/DefaultAtlas_1.meta.toml"), Is.EqualTo(srgb),
             "a new page carries the sibling page's srgb instead of a hardcoded value");
     }
 
@@ -133,7 +133,7 @@ public class AtlasUtilitiesTest
             Strip(4, 4, new Rectangle(0, 0, 4, 4)),
             new Dictionary<string, string>(), "world_sprite"));
 
-        Assert.That(SrgbOf("assets/atlases/MossCavernWorldAtlas_0.meta.toml"), Is.EqualTo(false),
+        Assert.That(SrgbOf("atlases/MossCavernWorldAtlas_0.meta.toml"), Is.EqualTo(false),
             "srgb follows the current game build when there is no page to inherit from");
     }
 
@@ -148,10 +148,10 @@ public class AtlasUtilitiesTest
 
         WithUtils(utils => utils.RemoveById("aaaabbbbccccdddd"));
 
-        Assert.That(Placements("assets/atlases/DefaultAtlas_0.meta.toml"), Is.Empty);
+        Assert.That(Placements("atlases/DefaultAtlas_0.meta.toml"), Is.Empty);
 
         using var archive = ZipFile.OpenRead(_zipPath);
-        using var stream = archive.GetEntry("assets/atlases/DefaultAtlas_0.png")!.Open();
+        using var stream = archive.GetEntry("atlases/DefaultAtlas_0.png")!.Open();
         using var image = Image.Load<Rgba32>(stream);
         Assert.That(image[2, 2].A, Is.EqualTo(0), "the cleared region must be transparent");
     }
@@ -161,7 +161,7 @@ public class AtlasUtilitiesTest
     private void WithUtils(Action<AtlasUtilities> action)
     {
         using var archive = ZipFile.Open(_zipPath, ZipArchiveMode.Update);
-        var utils = new AtlasUtilities(Path.Combine("assets", "atlases"), new ZipFileModifier(archive));
+        var utils = new AtlasUtilities("atlases", new ZipFileModifier(archive));
 
         action(utils);
 
@@ -194,9 +194,9 @@ public class AtlasUtilitiesTest
         using var archive = ZipFile.Open(_zipPath, ZipArchiveMode.Update);
 
         // The game's archive carries the directory entry; atlas discovery keys on it
-        archive.CreateEntry("assets/atlases/");
+        archive.CreateEntry("atlases/");
 
-        using (var writer = new StreamWriter(archive.CreateEntry($"assets/atlases/{atlasName}.meta.toml").Open()))
+        using (var writer = new StreamWriter(archive.CreateEntry($"atlases/{atlasName}.meta.toml").Open()))
             writer.Write($"""
                 [meta_properties]
                 id = "feedfeedfeedfeed"
@@ -217,7 +217,7 @@ public class AtlasUtilitiesTest
         for (var x = 1; x <= 4; x++)
             image[x, y] = new Rgba32(255, 0, 0, 255);
 
-        using var pngStream = archive.CreateEntry($"assets/atlases/{atlasName}.png").Open();
+        using var pngStream = archive.CreateEntry($"atlases/{atlasName}.png").Open();
         image.SaveAsPng(pngStream);
     }
 
@@ -259,7 +259,7 @@ public class AtlasUtilitiesTest
         using var archive = ZipFile.OpenRead(_zipPath);
         return archive.Entries
             .Select(e => e.FullName)
-            .Where(n => n.StartsWith("assets/atlases/"))
+            .Where(n => n.StartsWith("atlases/"))
             .Order()
             .ToList();
     }

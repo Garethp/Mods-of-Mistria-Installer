@@ -24,8 +24,8 @@ public class SkipPassTest
         Assert.That(plan.Excluded.Select(e => e.Mod.Id), Is.EqualTo(new[] { "rogue" }));
         Assert.That(plan.Excluded[0].Reasons[0], Does.Contain("helper"));
         Assert.That(plan.Excluded[0].Reasons[0], Does.Contain("the engine"));
-        Assert.That(plan.Added.Keys, Has.None.StartWith("assets/gml/scripts/rogue/"));
-        Assert.That(plan.Added, Contains.Key("assets/gml/scripts/testmod/core/State.gml"));
+        Assert.That(plan.Added.Keys, Has.None.StartWith("gml/scripts/rogue/"));
+        Assert.That(plan.Added, Contains.Key("gml/scripts/testmod/core/State.gml"));
     }
 
     [Test]
@@ -38,8 +38,8 @@ public class SkipPassTest
 
         Assert.That(plan.Excluded.Select(e => e.Mod.Id), Is.EqualTo(new[] { "second" }));
         Assert.That(plan.Excluded[0].Reasons[0], Does.Contain("mod 'first'"));
-        Assert.That(plan.Added, Contains.Key("assets/gml/scripts/first/core/State.gml"));
-        Assert.That(plan.Added.Keys, Has.None.StartWith("assets/gml/scripts/second/"));
+        Assert.That(plan.Added, Contains.Key("gml/scripts/first/core/State.gml"));
+        Assert.That(plan.Added.Keys, Has.None.StartWith("gml/scripts/second/"));
     }
 
     [Test]
@@ -65,7 +65,7 @@ public class SkipPassTest
         var plan = Stage(null, mod);
 
         Assert.That(plan.Excluded, Is.Empty);
-        Assert.That(plan.Added, Contains.Key("assets/gml/scripts/mmapi_tools/core/State.gml"));
+        Assert.That(plan.Added, Contains.Key("gml/scripts/mmapi_tools/core/State.gml"));
     }
 
     [Test]
@@ -82,7 +82,7 @@ public class SkipPassTest
 
         Assert.That(plan.Excluded.Select(e => e.Mod.Id), Is.EqualTo(new[] { "dupmod" }));
         Assert.That(plan.Excluded[0].Reasons[0], Does.Contain("more than once"));
-        Assert.That(plan.Added.Keys, Has.None.StartWith("assets/gml/scripts/dupmod/"));
+        Assert.That(plan.Added.Keys, Has.None.StartWith("gml/scripts/dupmod/"));
     }
 
     [Test]
@@ -107,7 +107,7 @@ public class SkipPassTest
 
         Assert.That(plan.Excluded, Has.Count.EqualTo(1));
         Assert.That(plan.Excluded[0].Reasons[0], Does.Contain("scripts/samemod/"));
-        Assert.That(plan.Added, Contains.Key("assets/gml/scripts/samemod/core/State.gml"));
+        Assert.That(plan.Added, Contains.Key("gml/scripts/samemod/core/State.gml"));
         Assert.That(plan.Survivors.Select(m => m.DirName), Is.EqualTo(new[] { "ModA" }));
     }
 
@@ -120,6 +120,6 @@ public class SkipPassTest
 
         Assert.That(plan.Excluded, Has.Count.EqualTo(1));
         Assert.That(plan.Excluded[0].Reasons[0], Does.Contain("mmapi framework"));
-        Assert.That(plan.Added, Contains.Key("assets/gml/scripts/mmapi/mmapi.gml"));
+        Assert.That(plan.Added, Contains.Key("gml/scripts/mmapi/mmapi.gml"));
     }
 }

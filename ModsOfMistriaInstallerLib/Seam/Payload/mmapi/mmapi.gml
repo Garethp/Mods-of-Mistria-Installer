@@ -53,7 +53,7 @@ function mmapi_current_mod() {
 // The engine gives a call stack as texts, the innermost call first. A script
 // frame reads "<file path>:<line>", and a native that called back into script
 // reads "<callback 0x...>". A framework or mod script sits under
-// "assets/gml/scripts/<folder>/", so the folder in a frame's path says whose
+// "gml/scripts/<folder>/", so the folder in a frame's path says whose
 // code the frame is.
 
 // One stack entry in parts, { path, line, area, folder }, or undefined for a
@@ -80,14 +80,14 @@ function __mmapi_stack_frame(text) {
     }
     var path = string_copy(text, 1, cut - 1);
     var frame = { path: path, line: line, area: "other", folder: undefined };
-    var scripts = "assets/gml/scripts/";
+    var scripts = "gml/scripts/";
     if (string_pos(scripts, path) == 1) {
         frame.area = "scripts";
         var rest = string_copy(path, string_length(scripts) + 1, string_length(path) - string_length(scripts));
         var slash = string_pos("/", rest);
         frame.folder = "";
         if (slash > 0) { frame.folder = string_copy(rest, 1, slash - 1); }
-    } else if (string_pos("assets/gml/objects/", path) == 1) {
+    } else if (string_pos("gml/objects/", path) == 1) {
         frame.area = "objects";
     }
     return frame;

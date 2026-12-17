@@ -271,7 +271,7 @@ public class SeamCatalogLoaderTest
     {
         var catalog = Load(Base + GoodSeam.Replace("file = \"gml/A.gml\"", "file = \"/gml/A.gml\""));
 
-        Assert.That(catalog.Seams[0].File, Is.EqualTo("assets/gml/A.gml"));
+        Assert.That(catalog.Seams[0].File, Is.EqualTo("gml/A.gml"));
     }
 
     [Test]

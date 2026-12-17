@@ -7,41 +7,41 @@
 // row either. The texts here are in the form the engine gives.
 
 // -- one entry in parts ------------------------------------------------------
-var frame = __mmapi_stack_frame("assets/gml/scripts/someauthor_warp_kit/core/Warp.gml:212");
-deq("a mod script's path", frame.path, "assets/gml/scripts/someauthor_warp_kit/core/Warp.gml");
+var frame = __mmapi_stack_frame("gml/scripts/someauthor_warp_kit/core/Warp.gml:212");
+deq("a mod script's path", frame.path, "gml/scripts/someauthor_warp_kit/core/Warp.gml");
 deq("  its line", frame.line, 212);
 deq("  its area", frame.area, "scripts");
 deq("  and its folder, the first under the scripts tree", frame.folder, "someauthor_warp_kit");
-frame = __mmapi_stack_frame("assets/gml/scripts/Tango.gml:15");
+frame = __mmapi_stack_frame("gml/scripts/Tango.gml:15");
 deq("a script at the root of the tree has no folder", frame.folder, "");
-frame = __mmapi_stack_frame("assets/gml/objects/characters/obj_ari.gml:1782");
+frame = __mmapi_stack_frame("gml/objects/characters/obj_ari.gml:1782");
 deq("an object's file is in the objects area", frame.area, "objects");
 deq("  with its line", frame.line, 1782);
 frame = __mmapi_stack_frame("C:/somewhere/else.gml:7");
 deq("a path outside the game's tree is in neither area", frame.area, "other");
 deq("  and the path is what stands before the last colon", frame.path, "C:/somewhere/else.gml");
 dcheck("a callback is no frame", __mmapi_stack_frame("<callback 0x1934ae90b70>") == undefined);
-dcheck("nor is a text with no line", __mmapi_stack_frame("assets/gml/scripts/Tango.gml") == undefined);
-dcheck("nor one whose line is not a number", __mmapi_stack_frame("assets/gml/scripts/Tango.gml:1x") == undefined);
+dcheck("nor is a text with no line", __mmapi_stack_frame("gml/scripts/Tango.gml") == undefined);
+dcheck("nor one whose line is not a number", __mmapi_stack_frame("gml/scripts/Tango.gml:1x") == undefined);
 
 // -- the caller's folder -----------------------------------------------------
 // As the engine reads at file scope, through a helper, inside a try.
 var boot = [
     "<callback 0x1>",
-    "assets/gml/scripts/mmapi/mmapi.gml:120",
+    "gml/scripts/mmapi/mmapi.gml:120",
     "<callback 0x2>",
-    "assets/gml/scripts/mmapi/mmapi.gml:119",
-    "assets/gml/scripts/mmapi/mmapi.gml:43",
-    "assets/gml/scripts/someauthor_warp_kit/Boot.gml:9",
+    "gml/scripts/mmapi/mmapi.gml:119",
+    "gml/scripts/mmapi/mmapi.gml:43",
+    "gml/scripts/someauthor_warp_kit/Boot.gml:9",
     "<callback 0x2>",
-    "assets/gml/scripts/someauthor_warp_kit/Boot.gml:8",
+    "gml/scripts/someauthor_warp_kit/Boot.gml:8",
 ];
 deq("the caller's folder is that of the first script frame outside the framework",
     __mmapi_stack_caller_folder(boot), "someauthor_warp_kit");
 deq("a caller at the root of the scripts tree has no folder to give",
-    __mmapi_stack_caller_folder(["<callback 0x1>", "assets/gml/scripts/mmapi/mmapi.gml:43", "assets/gml/scripts/Tango.gml:15"]), undefined);
+    __mmapi_stack_caller_folder(["<callback 0x1>", "gml/scripts/mmapi/mmapi.gml:43", "gml/scripts/Tango.gml:15"]), undefined);
 deq("nor has a caller in an object",
-    __mmapi_stack_caller_folder(["assets/gml/scripts/mmapi/mmapi.gml:43", "assets/gml/objects/Game.gml:571"]), undefined);
+    __mmapi_stack_caller_folder(["gml/scripts/mmapi/mmapi.gml:43", "gml/objects/Game.gml:571"]), undefined);
 deq("nor has a stack that is not one", __mmapi_stack_caller_folder(undefined), undefined);
 deq("off the engine the path is not the game's, so none is read", __mmapi_caller_folder(), undefined);
 
@@ -56,17 +56,17 @@ deq("the first name declared from a folder is kept", global.__mmapi_folder_mods[
 global.__mmapi_mod_folders = ["otherauthor_stump", "someauthor_quiet", "someauthor_warp_kit"];
 global.__mmapi_mod_folder_set = undefined;
 deq("the framework's folder is mmapi",
-    __mmapi_stack_owner(__mmapi_stack_frame("assets/gml/scripts/mmapi/mmapi_hooks.gml:291")), "mmapi");
+    __mmapi_stack_owner(__mmapi_stack_frame("gml/scripts/mmapi/mmapi_hooks.gml:291")), "mmapi");
 deq("an object is the game's",
-    __mmapi_stack_owner(__mmapi_stack_frame("assets/gml/objects/Game.gml:582")), "game");
+    __mmapi_stack_owner(__mmapi_stack_frame("gml/objects/Game.gml:582")), "game");
 deq("so is a script at the root of the tree",
-    __mmapi_stack_owner(__mmapi_stack_frame("assets/gml/scripts/Tango.gml:15")), "game");
+    __mmapi_stack_owner(__mmapi_stack_frame("gml/scripts/Tango.gml:15")), "game");
 deq("and a folder that is on no list",
-    __mmapi_stack_owner(__mmapi_stack_frame("assets/gml/scripts/GameplaySystems/Locations/Taxi.gml:114")), "game");
+    __mmapi_stack_owner(__mmapi_stack_frame("gml/scripts/GameplaySystems/Locations/Taxi.gml:114")), "game");
 deq("a mod reads as the name it declared",
-    __mmapi_stack_owner(__mmapi_stack_frame("assets/gml/scripts/someauthor_warp_kit/core/Warp.gml:212")), "warp_kit");
+    __mmapi_stack_owner(__mmapi_stack_frame("gml/scripts/someauthor_warp_kit/core/Warp.gml:212")), "warp_kit");
 deq("a mod that never declared reads as its folder",
-    __mmapi_stack_owner(__mmapi_stack_frame("assets/gml/scripts/otherauthor_stump/Stump.gml:9")), "otherauthor_stump");
+    __mmapi_stack_owner(__mmapi_stack_frame("gml/scripts/otherauthor_stump/Stump.gml:9")), "otherauthor_stump");
 deq("a path outside the game's tree is unknown",
     __mmapi_stack_owner(__mmapi_stack_frame("C:/somewhere/else.gml:7")), "unknown");
 
@@ -74,51 +74,51 @@ deq("a path outside the game's tree is unknown",
 var marker = "<callback 0x2>";
 var raw = [
     "<callback 0x1>",
-    "assets/gml/scripts/mmapi/mmapi_debug.gml:1400",
+    "gml/scripts/mmapi/mmapi_debug.gml:1400",
     "<callback 0x2>",
-    "assets/gml/scripts/mmapi/mmapi_debug.gml:1399",
-    "assets/gml/scripts/mmapi/mmapi_debug.gml:1380",
-    "assets/gml/scripts/someauthor_warp_kit/core/Warp.gml:212",
-    "assets/gml/scripts/someauthor_warp_kit/core/Floor.gml:88",
-    "assets/gml/scripts/mmapi/mmapi_hooks.gml:291",
+    "gml/scripts/mmapi/mmapi_debug.gml:1399",
+    "gml/scripts/mmapi/mmapi_debug.gml:1380",
+    "gml/scripts/someauthor_warp_kit/core/Warp.gml:212",
+    "gml/scripts/someauthor_warp_kit/core/Floor.gml:88",
+    "gml/scripts/mmapi/mmapi_hooks.gml:291",
     "<callback 0x2>",
-    "assets/gml/scripts/mmapi/mmapi_hooks.gml:290",
-    "assets/gml/scripts/GameplaySystems/Locations/Taxi.gml:114",
+    "gml/scripts/mmapi/mmapi_hooks.gml:290",
+    "gml/scripts/GameplaySystems/Locations/Taxi.gml:114",
     "<callback 0x2>",
-    "assets/gml/scripts/GameplaySystems/Locations/Taxi.gml:113",
+    "gml/scripts/GameplaySystems/Locations/Taxi.gml:113",
     "<callback 0x3>",
-    "assets/gml/scripts/Utilities/Misc/function_execute_alt.gml:3",
-    "assets/gml/scripts/Tango.gml:15",
-    "assets/gml/scripts/otherauthor_stump/Stump.gml:9",
-    "assets/gml/scripts/someauthor_quiet/Hidden.gml:40",
+    "gml/scripts/Utilities/Misc/function_execute_alt.gml:3",
+    "gml/scripts/Tango.gml:15",
+    "gml/scripts/otherauthor_stump/Stump.gml:9",
+    "gml/scripts/someauthor_quiet/Hidden.gml:40",
     "<callback 0x2>",
-    "assets/gml/scripts/someauthor_quiet/Hidden.gml:39",
-    "assets/gml/objects/Game.gml:582",
+    "gml/scripts/someauthor_quiet/Hidden.gml:39",
+    "gml/objects/Game.gml:582",
 ];
 var hidden = __mmapi_debug_hidden();
 hidden.folders[$ "someauthor_quiet"] = true;
 var rows = __mmapi_debug_stack_rows(raw, marker);
 deq("21 entries become 9 rows", array_length(rows), 9);
 deq("the first row is the mod's line, with the framework's own frames above it left out",
-    rows[0].path, "assets/gml/scripts/someauthor_warp_kit/core/Warp.gml");
+    rows[0].path, "gml/scripts/someauthor_warp_kit/core/Warp.gml");
 deq("  with its line", rows[0].line, 212);
 deq("  and the name the mod declared", rows[0].owner, "warp_kit");
 deq("the next frame of the same mod follows", rows[1].line, 88);
 deq("a framework frame lower in the stack is kept", rows[2].owner, "mmapi");
 deq("  as the line inside its try", rows[2].line, 291);
 deq("the try's second frame is folded into it, so the game's frame comes next", rows[3].path,
-    "assets/gml/scripts/GameplaySystems/Locations/Taxi.gml");
+    "gml/scripts/GameplaySystems/Locations/Taxi.gml");
 deq("  as the line inside its own try", rows[3].line, 114);
 deq("  owned by the game", rows[3].owner, "game");
 deq("a native that called back into script leaves no row", rows[4].path,
-    "assets/gml/scripts/Utilities/Misc/function_execute_alt.gml");
+    "gml/scripts/Utilities/Misc/function_execute_alt.gml");
 deq("a script at the root of the tree is the game's", rows[5].owner, "game");
 deq("a mod that never declared reads as its folder", rows[6].owner, "otherauthor_stump");
 deq("a frame in an excluded mod's folder is a hidden row", rows[7].hidden, true);
 dcheck("  with no path", rows[7][$ "path"] == undefined);
 dcheck("  no line", rows[7][$ "line"] == undefined);
 dcheck("  and no owner", rows[7][$ "owner"] == undefined);
-deq("  and its try is one row too, so the outermost frame is next", rows[8].path, "assets/gml/objects/Game.gml");
+deq("  and its try is one row too, so the outermost frame is next", rows[8].path, "gml/objects/Game.gml");
 dcheck("the excluded mod's folder is nowhere in what is kept",
     string_pos("someauthor_quiet", __mmapi_debug_safe_json(rows)) == 0 && string_pos("Hidden.gml", __mmapi_debug_safe_json(rows)) == 0);
 dcheck("  and the kept rows carry the hidden marker", string_pos("\"hidden\":true", __mmapi_debug_safe_json(rows)) > 0);
@@ -142,13 +142,13 @@ deq("  each as a frame with its line", sr_frames, 6);
 var sr_left = 0;
 for (var sl = 0; sl < array_length(sr_traced); sl++) {
     var traced = [
-        "assets/gml/scripts/someauthor_warp_kit/core/Warp.gml:212",
+        "gml/scripts/someauthor_warp_kit/core/Warp.gml:212",
         sr_traced[sl],
         "<callback 0x4>",
-        "assets/gml/scripts/mmapi/mmapi_hooks.gml:288",
+        "gml/scripts/mmapi/mmapi_hooks.gml:288",
         "<callback 0x2>",
-        "assets/gml/scripts/mmapi/mmapi_hooks.gml:287",
-        "assets/gml/scripts/GameplaySystems/Locations/Taxi.gml:114",
+        "gml/scripts/mmapi/mmapi_hooks.gml:287",
+        "gml/scripts/GameplaySystems/Locations/Taxi.gml:114",
     ];
     rows = __mmapi_debug_stack_rows(traced, marker);
     if (array_length(rows) == 3 && rows[0].line == 212 && rows[1].line == 288 && rows[1].owner == "mmapi" && rows[2].owner == "game") { sr_left += 1; }
@@ -159,11 +159,11 @@ for (var sl = 0; sl < array_length(sr_traced); sl++) {
 deq("each leaves no row, so the mod's row, the dispatcher's, and the game's are the three kept", sr_left, 12);
 // Any other framework frame keeps its row.
 var called = [
-    "assets/gml/scripts/someauthor_warp_kit/core/Warp.gml:212",
-    "assets/gml/scripts/mmapi/mmapi_debug.gml:1915",
+    "gml/scripts/someauthor_warp_kit/core/Warp.gml:212",
+    "gml/scripts/mmapi/mmapi_debug.gml:1915",
     "<callback 0x4>",
-    "assets/gml/scripts/mmapi/mmapi_debug.gml:1073",
-    "assets/gml/objects/Game.gml:582",
+    "gml/scripts/mmapi/mmapi_debug.gml:1073",
+    "gml/objects/Game.gml:582",
 ];
 deq("a framework frame that is none of the six keeps its row",
     array_length(__mmapi_debug_stack_rows(called, marker)), 4);

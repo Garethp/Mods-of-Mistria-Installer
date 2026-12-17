@@ -64,12 +64,12 @@ public class ModInstallerTest
         using (var live = ZipFile.OpenRead(new AssetsStore(_fom).LivePath))
         {
             // The marker appears only in seamed text
-            Assert.That(ReadEntry(live, "assets/gml/objects/Game.gml"), Does.Contain("__momi_test_game_step"));
-            Assert.That(live.GetEntry("assets/gml/scripts/mmapi/mmapi.gml"), Is.Not.Null);
+            Assert.That(ReadEntry(live, "gml/objects/Game.gml"), Does.Contain("__momi_test_game_step"));
+            Assert.That(live.GetEntry("gml/scripts/mmapi/mmapi.gml"), Is.Not.Null);
             Assert.That(live.GetEntry(SeamStager.HookCatalogRel), Is.Not.Null);
             Assert.That(ReadEntry(live, SeamStager.InstallStampRel),
                 Does.Contain("global.__mmapi_installer_version = \"9.9.9\";"));
-            Assert.That(live.GetEntry("assets/gml/scripts/testmod/core/State.gml"), Is.Not.Null);
+            Assert.That(live.GetEntry("gml/scripts/testmod/core/State.gml"), Is.Not.Null);
             Assert.That(live.GetEntry("manifest.toml"), Is.Not.Null);
         }
 
@@ -96,8 +96,8 @@ public class ModInstallerTest
 
         using (var live = ZipFile.OpenRead(new AssetsStore(_fom).LivePath))
         {
-            Assert.That(live.GetEntry("assets/gml/scripts/testmod/core/State.gml"), Is.Not.Null);
-            Assert.That(live.Entries.Any(e => e.FullName.StartsWith("assets/gml/scripts/othermod/")), Is.False,
+            Assert.That(live.GetEntry("gml/scripts/testmod/core/State.gml"), Is.Not.Null);
+            Assert.That(live.Entries.Any(e => e.FullName.StartsWith("gml/scripts/othermod/")), Is.False,
                 "an excluded mod's gml must not land");
         }
 
@@ -118,7 +118,7 @@ public class ModInstallerTest
         Assert.That(result.Summary(), Is.EqualTo("1 mod(s) installed"));
 
         using var live = ZipFile.OpenRead(new AssetsStore(_fom).LivePath);
-        Assert.That(live.GetEntry("assets/gml/scripts/mmapi/mmapi.gml"), Is.Not.Null,
+        Assert.That(live.GetEntry("gml/scripts/mmapi/mmapi.gml"), Is.Not.Null,
             "a content-only install must still stage the layer");
         Assert.That(live.GetEntry("manifest.toml"), Is.Not.Null);
     }
@@ -143,9 +143,9 @@ public class ModInstallerTest
 
         using (var live = ZipFile.OpenRead(new AssetsStore(_fom).LivePath))
         {
-            Assert.That(live.GetEntry("assets/gml/scripts/mmapi/mmapi.gml"), Is.Null,
+            Assert.That(live.GetEntry("gml/scripts/mmapi/mmapi.gml"), Is.Null,
                 "the layer must not stage against a moved game build");
-            Assert.That(live.Entries.Any(e => e.FullName.StartsWith("assets/gml/scripts/testmod/")), Is.False);
+            Assert.That(live.Entries.Any(e => e.FullName.StartsWith("gml/scripts/testmod/")), Is.False);
             Assert.That(live.GetEntry("manifest.toml"), Is.Not.Null);
         }
 
@@ -246,10 +246,10 @@ public class ModInstallerTest
         File.Delete(livePath);
         using (var archive = ZipFile.Open(livePath, ZipArchiveMode.Create))
         {
-            WriteEntry(archive, "assets/gml/objects/Game.gml", SyntheticLayer.PristineGame);
-            WriteEntry(archive, "assets/gml/objects/Other.gml",
+            WriteEntry(archive, "gml/objects/Game.gml", SyntheticLayer.PristineGame);
+            WriteEntry(archive, "gml/objects/Other.gml",
                 "enum Thing {\n    Alpha,\n    LEN\n}\n\n" + SyntheticLayer.PristineOther);
-            WriteEntry(archive, "assets/fiddle/locations.toml", "");
+            WriteEntry(archive, "fiddle/locations.toml", "");
         }
 
         // a tombstone with no mod behind it
@@ -261,9 +261,9 @@ public class ModInstallerTest
 
         Assert.That(result.Summary(), Is.EqualTo("0 mod(s) installed"));
         using var live = ZipFile.OpenRead(new AssetsStore(_fom).LivePath);
-        Assert.That(ReadEntry(live, "assets/gml/objects/Other.gml"),
+        Assert.That(ReadEntry(live, "gml/objects/Other.gml"),
             Does.Contain("gone_luna = 1, // mmapi_ext:roster:enum_member:gone_luna:vacant"));
-        Assert.That(live.GetEntry("assets/data/gone_luna.toml"), Is.Not.Null,
+        Assert.That(live.GetEntry("data/gone_luna.toml"), Is.Not.Null,
             "the vacancy's data stub must be emitted");
         Assert.That(ReadEntry(live, ExtensionRegistryRenderer.RegistryRel),
             Does.Contain("\"gone_luna\", 1,"));
@@ -312,10 +312,10 @@ public class ModInstallerTest
         File.Delete(livePath);
         using (var archive = ZipFile.Open(livePath, ZipArchiveMode.Create))
         {
-            WriteEntry(archive, "assets/gml/objects/Game.gml", SyntheticLayer.PristineGame);
-            WriteEntry(archive, "assets/gml/objects/Other.gml",
+            WriteEntry(archive, "gml/objects/Game.gml", SyntheticLayer.PristineGame);
+            WriteEntry(archive, "gml/objects/Other.gml",
                 "enum Thing {\n    Alpha,\n    Beta,\n    LEN\n}\n\n" + SyntheticLayer.PristineOther);
-            WriteEntry(archive, "assets/fiddle/locations.toml", "");
+            WriteEntry(archive, "fiddle/locations.toml", "");
         }
 
         File.WriteAllText(Path.Combine(_fom, ExtensionLedgerStore.FileName),
@@ -326,7 +326,7 @@ public class ModInstallerTest
 
         Assert.That(result.Summary(), Is.EqualTo("0 mod(s) installed"));
         using var live = ZipFile.OpenRead(new AssetsStore(_fom).LivePath);
-        Assert.That(ReadEntry(live, "assets/gml/objects/Other.gml"),
+        Assert.That(ReadEntry(live, "gml/objects/Other.gml"),
             Does.Contain("gone_luna = 2, // mmapi_ext:roster:enum_member:gone_luna:vacant"),
             "the tombstone must render above the grown base enum");
 
@@ -378,10 +378,10 @@ public class ModInstallerTest
         File.Delete(livePath);
         using (var archive = ZipFile.Open(livePath, ZipArchiveMode.Create))
         {
-            WriteEntry(archive, "assets/gml/objects/Game.gml", SyntheticLayer.PristineGame);
-            WriteEntry(archive, "assets/gml/objects/Other.gml",
+            WriteEntry(archive, "gml/objects/Game.gml", SyntheticLayer.PristineGame);
+            WriteEntry(archive, "gml/objects/Other.gml",
                 "enum Thing {\n    Alpha,\n    LEN\n}\n\n" + SyntheticLayer.PristineOther);
-            WriteEntry(archive, "assets/fiddle/locations.toml", "");
+            WriteEntry(archive, "fiddle/locations.toml", "");
         }
 
         if (ledgerJson.Length > 0)
@@ -433,7 +433,7 @@ public class ModInstallerTest
         Assert.That((string)assignment["mod"]!, Is.EqualTo("recovered"));
         using (var live = ZipFile.OpenRead(new AssetsStore(_fom).LivePath))
         {
-            Assert.That(ReadEntry(live, "assets/gml/objects/Other.gml"),
+            Assert.That(ReadEntry(live, "gml/objects/Other.gml"),
                 Does.Contain("gone_zeal = 1, // mmapi_ext:status_effect:enum_member:gone_zeal:vacant"));
         }
 
@@ -458,13 +458,13 @@ public class ModInstallerTest
         using (var archive = ZipFile.Open(livePath, ZipArchiveMode.Create))
         {
             WriteEntry(archive, "manifest.toml", "");
-            WriteEntry(archive, "assets/gml/objects/Game.gml", SyntheticLayer.PristineGame);
-            WriteEntry(archive, "assets/gml/objects/Other.gml",
+            WriteEntry(archive, "gml/objects/Game.gml", SyntheticLayer.PristineGame);
+            WriteEntry(archive, "gml/objects/Other.gml",
                 "enum Thing {\n    Alpha,\n"
                 + "    gone_rex = 1, // mmapi_ext:roster:enum_member:gone_rex:vacant\n"
                 + "    alpha = 2, // mmapi_ext:roster:enum_member:alpha\n"
                 + "    LEN\n}\n\n" + SyntheticLayer.PristineOther);
-            WriteEntry(archive, "assets/fiddle/locations.toml", "");
+            WriteEntry(archive, "fiddle/locations.toml", "");
         }
 
         var savesDir = Path.Combine(_fom, "saves");
@@ -560,9 +560,9 @@ public class ModInstallerTest
         var livePath = Path.Combine(_fom, "assets.zip");
         File.Delete(livePath);
         using var archive = ZipFile.Open(livePath, ZipArchiveMode.Create);
-        WriteEntry(archive, "assets/gml/objects/Game.gml", game);
-        WriteEntry(archive, "assets/gml/objects/Other.gml", SyntheticLayer.PristineOther);
-        WriteEntry(archive, "assets/fiddle/locations.toml", "");
+        WriteEntry(archive, "gml/objects/Game.gml", game);
+        WriteEntry(archive, "gml/objects/Other.gml", SyntheticLayer.PristineOther);
+        WriteEntry(archive, "fiddle/locations.toml", "");
     }
 
     private string[] GameManifestIds()

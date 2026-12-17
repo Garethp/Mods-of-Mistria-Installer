@@ -13,7 +13,7 @@ public class GmlModCode(IMod mod, string dirName, IReadOnlyList<string> gmlFiles
     public string Version { get; } = mod.GetVersion();
 
     // GML-identifier-safe form of the id: dots and dashes → underscores.
-    // Names the install dir assets/gml/scripts/<symbol>/
+    // It names the install dir gml/scripts/<symbol>/.
     public string Symbol { get; } = SymbolFor(mod.GetId());
 
     // The same derivation, reachable without a GmlModCode, because a mod may ship

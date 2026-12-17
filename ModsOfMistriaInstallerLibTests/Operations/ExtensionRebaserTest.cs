@@ -52,7 +52,7 @@ public class ExtensionRebaserTest
         var members = string.Concat(Enumerable.Range(0, count).Select(i => $"    M{i},\n"));
         return new MemoryPristineSource(new Dictionary<string, byte[]>
         {
-            ["assets/gml/NpcId.gml"] = Encoding.UTF8.GetBytes($"enum NpcId {{\n{members}    LEN\n}}\n"),
+            ["gml/NpcId.gml"] = Encoding.UTF8.GetBytes($"enum NpcId {{\n{members}    LEN\n}}\n"),
         });
     }
 
@@ -168,9 +168,9 @@ public class ExtensionRebaserTest
         var pristine = new MemoryPristineSource(new Dictionary<string, byte[]>
         {
             // roster grew (a real move is pending), status is unscannable
-            ["assets/gml/NpcId.gml"] = Encoding.UTF8.GetBytes(
+            ["gml/NpcId.gml"] = Encoding.UTF8.GetBytes(
                 "enum NpcId {\n    M0,\n    M1,\n    M2,\n    LEN\n}\n"),
-            ["assets/gml/StatusId.gml"] = Encoding.UTF8.GetBytes("enum Renamed {\n    A,\n    LEN\n}\n"),
+            ["gml/StatusId.gml"] = Encoding.UTF8.GetBytes("enum Renamed {\n    A,\n    LEN\n}\n"),
         });
 
         var result = ExtensionRebaser.Run(catalog, pristine, ledger);
@@ -205,7 +205,7 @@ public class ExtensionRebaserTest
         var ledger = Ledger(("mod_luna", 2));
         var pristine = new MemoryPristineSource(new Dictionary<string, byte[]>
         {
-            ["assets/gml/NpcId.gml"] = Encoding.UTF8.GetBytes("enum Renamed {\n    A,\n    LEN\n}\n"),
+            ["gml/NpcId.gml"] = Encoding.UTF8.GetBytes("enum Renamed {\n    A,\n    LEN\n}\n"),
         });
 
         var result = ExtensionRebaser.Run(LoadCatalog(), pristine, ledger);

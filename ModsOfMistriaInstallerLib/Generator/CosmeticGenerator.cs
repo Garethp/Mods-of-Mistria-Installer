@@ -3,9 +3,8 @@ using Garethp.ModsOfMistriaInstallerLib.Lang;
 using Garethp.ModsOfMistriaInstallerLib.Models.MOMI;
 using Garethp.ModsOfMistriaInstallerLib.Models.SDK;
 using Garethp.ModsOfMistriaInstallerLib.ModTypes;
+using Garethp.ModsOfMistriaInstallerLib.SpriteTags;
 using Garethp.ModsOfMistriaInstallerLib.Utils;
-using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
 using SixLabors.ImageSharp;
 using Tomlyn;
 using Tomlyn.Model;
@@ -83,7 +82,6 @@ public class CosmeticGenerator: IGenerator
     private GeneratedInformation GenerateFiles(IMod mod, CosmeticFile cosmetic)
     {
         var information = new GeneratedInformation();
-        var playerAssetParts = new JObject();
 
         foreach (var part in cosmetic.CosmeticSprites.Keys)
         {
@@ -107,7 +105,7 @@ public class CosmeticGenerator: IGenerator
                 }
             };
 
-            playerAssetParts[part] = $"spr_{cosmetic.Id}_{part}";
+            information.SpriteLinks.Add(SpriteLink.Outfit($"spr_{cosmetic.Id}_{part}", cosmetic.Id, part));
         }
         
         var lutSprite = "";
@@ -149,14 +147,10 @@ public class CosmeticGenerator: IGenerator
                 { $"{cosmetic.Id}_outline", cosmetic.UiSprites.OutlineFile! }
             };
             
-            information.Json.Add(new JsonItem
-            {
-                FilePath = "data_files/animation/outlines.json",
-                Contents = new JObject
-                {
-                    { $"spr_ui_item_wearable_{cosmetic.Id}", $"spr_{cosmetic.Id}_outline" }
-                }.ToString(Formatting.None)
-            });
+            information.SpriteLinks.Add(SpriteLink.Outline(
+                $"spr_ui_item_wearable_{cosmetic.Id}",
+                $"spr_{cosmetic.Id}_outline"
+            ));
         }
         else if (cosmetic.UiSprites.AssetFile is not null)
         {
@@ -168,14 +162,10 @@ public class CosmeticGenerator: IGenerator
                 { $"ui_item_wearable_{cosmetic.Id}_merged_outline", cosmetic.UiSprites.MergedOutlineFile! }
             };
             
-            information.Json.Add(new JsonItem
-            {
-                FilePath = "data_files/animation/outlines.json",
-                Contents = new JObject
-                {
-                    { $"spr_ui_item_wearable_{cosmetic.Id}_merged", $"spr_ui_item_wearable_{cosmetic.Id}_merged_outline" }
-                }.ToString(Formatting.None)
-            });
+            information.SpriteLinks.Add(SpriteLink.Outline(
+                $"spr_ui_item_wearable_{cosmetic.Id}_merged",
+                $"spr_ui_item_wearable_{cosmetic.Id}_merged_outline"
+            ));
         }
 
         foreach (var id in outlineFiles.Keys)
@@ -220,15 +210,6 @@ public class CosmeticGenerator: IGenerator
             {
                 { cosmetic.Id, playerAssets }
             })
-        });
-        
-        information.Json.Add(new JsonItem
-        {
-            FilePath = "data_files/animation/player_asset_parts.json",
-            Contents = new JObject
-            {
-                { cosmetic.Id, playerAssetParts }
-            }.ToString(Formatting.None)
         });
 
         return information;

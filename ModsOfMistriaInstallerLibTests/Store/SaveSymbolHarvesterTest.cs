@@ -46,11 +46,11 @@ public class SaveSymbolHarvesterTest
     private static SeamCatalog LoadCatalog() =>
         SeamCatalogLoader.Load(Encoding.UTF8.GetBytes(Catalog), "seams.toml");
 
-    // The catalog loader normalises `file` values to their archive-entry
-    // form, so the pristine keys carry the assets/ prefix.
+    // The pristine keys are archive entry paths, the same form the catalog
+    // loader gives its `file` values.
     private static MemoryPristineSource Pristine() => new(new Dictionary<string, byte[]>
     {
-        ["assets/gml/StatusEffect.gml"] = Encoding.UTF8.GetBytes(StatusEnum),
+        ["gml/StatusEffect.gml"] = Encoding.UTF8.GetBytes(StatusEnum),
     });
 
     // The container format under test, one zlib stream over a u64le record

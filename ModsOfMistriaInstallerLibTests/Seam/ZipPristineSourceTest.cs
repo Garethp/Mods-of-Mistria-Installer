@@ -38,15 +38,15 @@ public class ZipPristineSourceTest
     [Test]
     public void ShouldAnswerMembershipFromTheCachedSet()
     {
-        WriteZip("assets/a.gml", "assets/b.gml");
+        WriteZip("a.gml", "b.gml");
 
         using var pristine = new ZipPristineSource(_zipPath);
 
-        Assert.That(pristine.Has("assets/a.gml"), Is.True);
-        Assert.That(pristine.Has("assets/b.gml"), Is.True);
-        Assert.That(pristine.Has("assets/ghost.gml"), Is.False);
-        Assert.That(pristine.Read("assets/a.gml"), Is.EqualTo(Encoding.UTF8.GetBytes("// x\n")));
-        Assert.That(pristine.Read("assets/ghost.gml"), Is.Null);
+        Assert.That(pristine.Has("a.gml"), Is.True);
+        Assert.That(pristine.Has("b.gml"), Is.True);
+        Assert.That(pristine.Has("ghost.gml"), Is.False);
+        Assert.That(pristine.Read("a.gml"), Is.EqualTo(Encoding.UTF8.GetBytes("// x\n")));
+        Assert.That(pristine.Read("ghost.gml"), Is.Null);
     }
 
     [Test]
@@ -54,16 +54,16 @@ public class ZipPristineSourceTest
     {
         // a game update swaps the zip: a fresh accessor must answer for the
         // NEW archive, never the old name set
-        WriteZip("assets/a.gml");
+        WriteZip("a.gml");
         var first = new ZipPristineSource(_zipPath);
-        Assert.That(first.Has("assets/a.gml"), Is.True);
+        Assert.That(first.Has("a.gml"), Is.True);
         first.Dispose();
 
-        WriteZip("assets/b.gml");
+        WriteZip("b.gml");
 
         using var second = new ZipPristineSource(_zipPath);
-        Assert.That(second.Has("assets/a.gml"), Is.False);
-        Assert.That(second.Has("assets/b.gml"), Is.True);
+        Assert.That(second.Has("a.gml"), Is.False);
+        Assert.That(second.Has("b.gml"), Is.True);
     }
 
     [Test]
@@ -76,12 +76,12 @@ public class ZipPristineSourceTest
     public void ShouldInventoryAssetIdentifiers()
     {
         WriteZip(
-            "assets/animations/UI/spr_backplate.meta.toml",
-            "assets/animations/UI/spr_backplate.png",
-            "assets/animations/UI/readme.meta.toml",
-            "assets/tiled/rooms/Farm/rm_barn.meta.toml",
-            "assets/gml/objects/things/obj_crate.gml",
-            "assets/gml/scripts/Helper.gml");
+            "animations/UI/spr_backplate.meta.toml",
+            "animations/UI/spr_backplate.png",
+            "animations/UI/readme.meta.toml",
+            "tiled/rooms/Farm/rm_barn.meta.toml",
+            "gml/objects/things/obj_crate.gml",
+            "gml/scripts/Helper.gml");
 
         using var pristine = new ZipPristineSource(_zipPath);
 
@@ -92,15 +92,15 @@ public class ZipPristineSourceTest
     [Test]
     public void ShouldListGmlFilesSorted()
     {
-        WriteZip("assets/gml/objects/B.gml", "assets/gml/objects/A.gml", "assets/sprites/x.png",
-            "assets/gml/notes.txt");
+        WriteZip("gml/objects/B.gml", "gml/objects/A.gml", "sprites/x.png",
+            "gml/notes.txt");
 
         using var pristine = new ZipPristineSource(_zipPath);
 
         Assert.That(pristine.GmlFiles(), Is.EqualTo(new[]
         {
-            "assets/gml/objects/A.gml",
-            "assets/gml/objects/B.gml",
+            "gml/objects/A.gml",
+            "gml/objects/B.gml",
         }));
     }
 }

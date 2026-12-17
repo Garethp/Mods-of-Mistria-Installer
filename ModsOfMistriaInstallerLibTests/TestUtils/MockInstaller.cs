@@ -3,6 +3,7 @@ using Garethp.ModsOfMistriaInstallerLib.Collector;
 using Garethp.ModsOfMistriaInstallerLib.Generator;
 using Garethp.ModsOfMistriaInstallerLib.Installer;
 using Garethp.ModsOfMistriaInstallerLib.ModTypes;
+using Garethp.ModsOfMistriaInstallerLib.SpriteTags;
 using Garethp.ModsOfMistriaInstallerLib.Utils;
 
 namespace ModsOfMistriaInstallerLibTests.TestUtils;
@@ -22,7 +23,7 @@ public class MockInstaller
             generated.TryAdd(kvp.Key, kvp.Value);
 
         var redirects = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        new CompactFurnitureGenerator().Generate(mod, generated, redirects);
+        generatedInformation.SpriteLinks.AddRange(new CompactFurnitureGenerator().Generate(mod, generated, redirects));
 
         IMod effectiveMod = generated.Count > 0 || redirects.Count > 0
             ? new GeneratedOverlayMod(mod, generated, redirects)
@@ -51,11 +52,16 @@ public class MockInstaller
         new MISTInstaller(fileNameUIDMapping, fileModifier)
             .Install(effectiveMod, generatedInformation, (_, _) => { });
 
-        // 6. Generate data-layer content from momi/ definitions (fiddle, outlines, asset_parts)
+        // 6. Generate fiddle entries and sprite links from momi/ definitions
         new OutfitInstaller(fileNameUIDMapping, fileModifier)
             .Install(mod, generatedInformation, (_, _) => { });
         
         new FurnitureInstaller(fileNameUIDMapping, fileModifier)
             .Install(mod, generatedInformation, (_, _) => { });
+
+        // 7. Write the sprite links as tags once the mod's sprites are in place
+        new SpriteTagWriter(fileModifier).Write(generatedInformation.SpriteLinks
+            .Select(link => new SpriteLinkEntry(mod.GetId(), link))
+            .ToList());
     }
 }

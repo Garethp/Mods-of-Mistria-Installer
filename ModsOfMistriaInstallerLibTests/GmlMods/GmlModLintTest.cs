@@ -15,7 +15,7 @@ public class GmlModLintTest
         { "mmapi_on", "the mmapi framework (mmapi_hooks.gml)" },
         { "mmapi_hook_catalog", "the mmapi framework (mmapi_hook_catalog.gml)" },
         { "__mmapi_register_as", "the mmapi framework (mmapi.gml)" },
-        { "scr_engine_thing", "the engine (assets/gml/objects/Game.gml)" },
+        { "scr_engine_thing", "the engine (gml/objects/Game.gml)" },
     };
 
     private static readonly SeamCatalog ContentionCatalog = new(2, [],

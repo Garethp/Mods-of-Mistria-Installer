@@ -8,6 +8,7 @@ using Garethp.ModsOfMistriaInstallerLib.Lang;
 using Garethp.ModsOfMistriaInstallerLib.ModTypes;
 using Garethp.ModsOfMistriaInstallerLib.Operations;
 using Garethp.ModsOfMistriaInstallerLib.Seam;
+using Garethp.ModsOfMistriaInstallerLib.SpriteTags;
 using Garethp.ModsOfMistriaInstallerLib.Store;
 using Garethp.ModsOfMistriaInstallerLib.Tools;
 using Garethp.ModsOfMistriaInstallerLib.Utils;
@@ -20,7 +21,6 @@ namespace Garethp.ModsOfMistriaInstallerLib;
 public class ModInstaller
 {
     private readonly string _fomLocation;
-    private readonly string _assetsLocation;
     private readonly string _atlasDirectory;
     // The game's save directory, for the reseed harvest. Null disables the
     // harvest entirely. It is an explicit dependency rather than resolved
@@ -32,8 +32,7 @@ public class ModInstaller
     {
         _fomLocation    = fomLocation;
         _savesLocation  = savesLocation;
-        _assetsLocation = Path.Combine(fomLocation, "assets");
-        _atlasDirectory = Path.Combine(_assetsLocation, "atlases");
+        _atlasDirectory = "atlases";
     }
 
     public static IEnumerable<IGenerator> GetGenerators()
@@ -220,6 +219,7 @@ public class ModInstaller
         var atlasUtils        = new AtlasUtilities(_atlasDirectory, _fileModifier);
 
         IDManager.CollectUsedIds(atlasUtils.GetAtlases(), _fileModifier);
+        var spriteLinks = new List<SpriteLinkEntry>();
 
         // Location pre-pass: merges all mod locations and patches TMX destination_ids
         // before the per-mod loop so that positional LocationIds are globally consistent.
@@ -234,11 +234,17 @@ public class ModInstaller
             var modRegistrations = registrations
                 .Where(r => r.ModId == mod.GetId())
                 .ToList();
-            RunInstallers(mod, fileNameUIDMapping, atlasUtils, reportStatus, phase, modRegistrations);
+            RunInstallers(mod, fileNameUIDMapping, atlasUtils, reportStatus, phase, modRegistrations,
+                spriteLinks);
 
             modTimer.Stop();
             reportStatus($"Finished {mod.GetName()}", modTimer.Elapsed.ToString());
         }
+
+        // This runs after every mod, because a link may point at a sprite
+        // another mod adds, and a target's id is read from its installed meta.
+        phase("", "Writing sprite tags");
+        WriteSpriteTags(spriteLinks, reportStatus);
 
         phase("", "Saving atlases");
         atlasUtils.Flush();
@@ -471,7 +477,8 @@ public class ModInstaller
         AtlasUtilities atlasUtils,
         Action<string, string> reportStatus,
         Action<string, string> reportPhase,
-        IReadOnlyList<ExtensionRegistration> registrations)
+        IReadOnlyList<ExtensionRegistration> registrations,
+        List<SpriteLinkEntry> spriteLinks)
     {
         var generatedInformation = new GeneratedInformation();
         var modName = mod.GetName();
@@ -485,7 +492,7 @@ public class ModInstaller
             generated.TryAdd(kvp.Key, kvp.Value);
 
         var redirects = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        new CompactFurnitureGenerator().Generate(mod, generated, redirects);
+        generatedInformation.SpriteLinks.AddRange(new CompactFurnitureGenerator().Generate(mod, generated, redirects));
 
         IMod effectiveMod = generated.Count > 0 || redirects.Count > 0
             ? new GeneratedOverlayMod(mod, generated, redirects)
@@ -523,7 +530,7 @@ public class ModInstaller
         new MISTInstaller(fileNameUIDMapping, _fileModifier)
             .Install(effectiveMod, generatedInformation, reportStatus);
 
-        // 6. Generate data-layer content from momi/ definitions (fiddle, outlines, asset_parts)
+        // 6. Generate fiddle entries and sprite links from momi/ definitions
         reportPhase(modName, "Installing Outfits");
         new OutfitInstaller(fileNameUIDMapping, _fileModifier)
             .Install(mod, generatedInformation, reportStatus);
@@ -538,5 +545,18 @@ public class ModInstaller
             .Install(mod, generatedInformation, reportStatus);
 
         atlasUtils.SemiFlush();
+
+        spriteLinks.AddRange(generatedInformation.SpriteLinks
+            .Select(link => new SpriteLinkEntry(mod.GetId(), link)));
+    }
+
+    private void WriteSpriteTags(List<SpriteLinkEntry> spriteLinks, Action<string, string> reportStatus)
+    {
+        var report = new SpriteTagWriter(_fileModifier).Write(spriteLinks);
+        foreach (var (owner, message) in report.Findings)
+            Logger.Log($"  ! sprite tags, mod '{owner}': {message}");
+
+        if (spriteLinks.Count > 0)
+            reportStatus($"Wrote {report.TagsWritten} sprite tag(s) on {report.SpritesWritten} sprite(s)", "");
     }
 }

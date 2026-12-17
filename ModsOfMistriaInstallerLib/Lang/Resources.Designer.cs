@@ -114,6 +114,24 @@ namespace Garethp.ModsOfMistriaInstallerLib.Lang {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The entry &apos;{0}&apos; is skipped, because it is not an object of {1}..
+        /// </summary>
+        public static string CoreAnimationDataEntryNotObject {
+            get {
+                return ResourceManager.GetString("CoreAnimationDataEntryNotObject", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The entry &apos;{0}&apos; is skipped, because it is not a sprite name..
+        /// </summary>
+        public static string CoreAnimationDataEntryNotSpriteName {
+            get {
+                return ResourceManager.GetString("CoreAnimationDataEntryNotSpriteName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Cosmetics file has no cosmetics..
         /// </summary>
         public static string CoreCosmeticsFileHasNoCosmetics {

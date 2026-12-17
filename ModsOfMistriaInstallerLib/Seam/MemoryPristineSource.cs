@@ -11,7 +11,7 @@ public class MemoryPristineSource(IReadOnlyDictionary<string, byte[]> files,
     public byte[]? Read(string entry) => files.TryGetValue(entry, out var bytes) ? bytes : null;
 
     public IReadOnlyList<string> GmlFiles() => files.Keys
-        .Where(n => n.StartsWith("assets/gml/", StringComparison.Ordinal)
+        .Where(n => n.StartsWith("gml/", StringComparison.Ordinal)
                     && n.EndsWith(".gml", StringComparison.Ordinal))
         .Order(StringComparer.Ordinal)
         .ToList();

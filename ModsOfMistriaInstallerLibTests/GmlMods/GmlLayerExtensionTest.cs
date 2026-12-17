@@ -53,7 +53,7 @@ public class GmlLayerExtensionTest
         new("roster", symbol, symbol, modId, new Dictionary<string, string> { ["object"] = "obj_x" });
 
     private static string EnumText(GmlLayerPlan plan) =>
-        plan.Seamed["assets/gml/objects/Other.gml"].Text;
+        plan.Seamed["gml/objects/Other.gml"].Text;
 
     [Test]
     public void ShouldSpliceASurvivingModsRegistration()
@@ -146,7 +146,7 @@ public class GmlLayerExtensionTest
             null, [], ledger);
 
         Assert.That(EnumText(plan), Does.Contain("gone_luna = 1, // mmapi_ext:roster:enum_member:gone_luna:vacant"));
-        Assert.That(plan.Added, Contains.Key("assets/data/gone_luna.toml"));
+        Assert.That(plan.Added, Contains.Key("data/gone_luna.toml"));
         // nothing live, but the registry still ships, because its vacant table is what
         // keeps the tombstone out of the journal
         Assert.That(plan.Added, Contains.Key(ExtensionRegistryRenderer.RegistryRel));

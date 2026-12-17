@@ -6,16 +6,16 @@ namespace ModsOfMistriaInstallerLibTests.Utils;
 public class PathSafetyTest
 {
     [Test]
-    public void ShouldAcceptAPathUnderAssets()
+    public void ShouldAcceptAnArchivePath()
     {
-        Assert.That(PathSafety.PathProblem("assets/gml/objects/Game.gml", "test `file`"), Is.Null);
+        Assert.That(PathSafety.PathProblem("gml/objects/Game.gml", "test `file`"), Is.Null);
     }
 
     [Test]
     public void ShouldRejectATraversalSegment()
     {
-        Assert.That(PathSafety.PathProblem("assets/../evil.gml", "test `file`"), Does.Contain("'..'"));
-        Assert.That(PathSafety.PathProblem("assets/./x.gml", "test `file`"), Does.Contain("'.'"));
+        Assert.That(PathSafety.PathProblem("gml/../evil.gml", "test `file`"), Does.Contain("'..'"));
+        Assert.That(PathSafety.PathProblem("gml/./x.gml", "test `file`"), Does.Contain("'.'"));
     }
 
     [Test]
@@ -27,19 +27,19 @@ public class PathSafetyTest
     [Test]
     public void ShouldRejectAnAlternateDataStreamColon()
     {
-        Assert.That(PathSafety.PathProblem("assets/gml/A.gml:stream", "test `file`"), Does.Contain("colon"));
+        Assert.That(PathSafety.PathProblem("gml/A.gml:stream", "test `file`"), Does.Contain("colon"));
     }
 
     [Test]
     public void ShouldRejectABackslash()
     {
-        Assert.That(PathSafety.PathProblem(@"assets\gml\A.gml", "test `file`"), Does.Contain("backslash"));
+        Assert.That(PathSafety.PathProblem(@"gml\A.gml", "test `file`"), Does.Contain("backslash"));
     }
 
     [Test]
     public void ShouldRejectAnAbsolutePath()
     {
-        Assert.That(PathSafety.PathProblem("/assets/gml/A.gml", "test `file`"), Does.Contain("absolute"));
+        Assert.That(PathSafety.PathProblem("/gml/A.gml", "test `file`"), Does.Contain("absolute"));
     }
 
     [Test]
@@ -50,14 +50,8 @@ public class PathSafetyTest
     }
 
     [Test]
-    public void ShouldRejectAPathOutsideAssets()
-    {
-        Assert.That(PathSafety.PathProblem("gml/A.gml", "test `file`"), Does.Contain("not under assets/"));
-    }
-
-    [Test]
     public void ShouldNameTheSourceInTheProblem()
     {
-        Assert.That(PathSafety.PathProblem("gml/A.gml", "manifest `added`"), Does.StartWith("manifest `added`:"));
+        Assert.That(PathSafety.PathProblem("/gml/A.gml", "manifest `added`"), Does.StartWith("manifest `added`:"));
     }
 }

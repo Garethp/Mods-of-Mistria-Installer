@@ -573,4 +573,10 @@
   <data name="GUIModsFolderPickerTitle" xml:space="preserve">
     <value>Open Mods Folder</value>
   </data>
+  <data name="CoreAnimationDataEntryNotObject" xml:space="preserve">
+    <value>The entry '{0}' is skipped, because it is not an object of {1}.</value>
+  </data>
+  <data name="CoreAnimationDataEntryNotSpriteName" xml:space="preserve">
+    <value>The entry '{0}' is skipped, because it is not a sprite name.</value>
+  </data>
 </root>

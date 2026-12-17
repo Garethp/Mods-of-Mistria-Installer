@@ -60,7 +60,7 @@ public static class GmlLayer
 
             var pathProblems = mod.GmlFiles
                 .Select(rel => Utils.PathSafety.PathProblem(
-                    $"assets/gml/scripts/{mod.Symbol}/{rel["gml/".Length..]}", $"mod '{mod.Id}' gml"))
+                    $"gml/scripts/{mod.Symbol}/{rel["gml/".Length..]}", $"mod '{mod.Id}' gml"))
                 .OfType<string>()
                 .ToList();
             if (pathProblems.Count > 0)
@@ -71,7 +71,7 @@ public static class GmlLayer
 
             symbolOwners[mod.Symbol] = $"mod '{mod.Id}'";
             foreach (var rel in mod.GmlFiles)
-                plan.Added[$"assets/gml/scripts/{mod.Symbol}/{rel["gml/".Length..]}"] = mod.Read(rel);
+                plan.Added[$"gml/scripts/{mod.Symbol}/{rel["gml/".Length..]}"] = mod.Read(rel);
             live.Add(mod);
         }
 
@@ -247,7 +247,7 @@ public static class GmlLayer
             {
                 // The mod's chunks compile as one unit, the way the boot's
                 // global-script compile sees them.
-                var prefix = $"assets/gml/scripts/{mod.Symbol}/";
+                var prefix = $"gml/scripts/{mod.Symbol}/";
                 var targets = plan.Added.Keys
                     .Where(rel => rel.StartsWith(prefix, StringComparison.Ordinal))
                     .Where(IsGml)
@@ -286,7 +286,7 @@ public static class GmlLayer
 
     // The user-facing shape of a compile-gate failure. The checker reports the
     // absolute staged path twice per diagnostic, as
-    // <scratch>/assets/gml/scripts/<id>/F.gml: <msg> at <same>:<line>, so each
+    // <scratch>/gml/scripts/<id>/F.gml: <msg> at <same>:<line>, so each
     // line is rewritten to scripts/<id>/F.gml:<line>: <msg> under a "Compile
     // Error:" heading. Anything unrecognised passes through with only the
     // scratch prefix trimmed, so a reason can get shorter here but is never lost.
@@ -294,7 +294,7 @@ public static class GmlLayer
     {
         // Both separators are tried, so a forward-slash path is trimmed on any platform.
         string Trim(string text) => new[] { Path.DirectorySeparatorChar, '/' }
-            .Select(sep => $"{scratch}{sep}assets{sep}gml{sep}")
+            .Select(sep => $"{scratch}{sep}gml{sep}")
             .Aggregate(text, (current, prefix) => current.Replace(prefix, ""));
 
         var lines = message.Replace("\r\n", "\n").Split('\n');
@@ -333,7 +333,7 @@ public static class GmlLayer
     {
         if (removeFiles)
         {
-            var prefix = $"assets/gml/scripts/{mod.Symbol}/";
+            var prefix = $"gml/scripts/{mod.Symbol}/";
             foreach (var rel in plan.Added.Keys.Where(r => r.StartsWith(prefix, StringComparison.Ordinal)).ToList())
                 plan.Added.Remove(rel);
         }

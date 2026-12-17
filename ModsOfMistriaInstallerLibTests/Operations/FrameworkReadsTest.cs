@@ -20,7 +20,7 @@ public class FrameworkReadsTest
     private static MemoryPristineSource Pristine(string text) =>
         new(new Dictionary<string, byte[]>
         {
-            ["assets/gml/scripts/Engine.gml"] = Encoding.UTF8.GetBytes(text),
+            ["gml/scripts/Engine.gml"] = Encoding.UTF8.GetBytes(text),
         });
 
     private static IReadOnlyList<FrameworkReadProblem> Sweep(string payload) =>

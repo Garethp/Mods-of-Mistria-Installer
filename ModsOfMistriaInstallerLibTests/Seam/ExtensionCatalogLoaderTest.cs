@@ -81,7 +81,7 @@ public class ExtensionCatalogLoaderTest
         var point = Load(Base + GoodPoint).Extensions.Single();
 
         Assert.That(point.Id, Is.EqualTo("roster"));
-        Assert.That(point.File, Is.EqualTo("assets/gml/NpcId.gml"));
+        Assert.That(point.File, Is.EqualTo("gml/NpcId.gml"));
         Assert.That(point.OrdinalEnum, Is.EqualTo("NpcId"));
         Assert.That(point.OrdinalSentinel, Is.EqualTo("LEN"));
         Assert.That(point.Fields.Single().Name, Is.EqualTo("object"));
@@ -95,11 +95,11 @@ public class ExtensionCatalogLoaderTest
     {
         var point = Load(Base + GoodPoint).Extensions.Single();
 
-        Assert.That(point.Sites[0].File, Is.EqualTo("assets/gml/NpcId.gml"));
-        Assert.That(point.Sites[1].File, Is.EqualTo("assets/gml/NpcId.gml"));
-        Assert.That(point.Sites[2].File, Is.EqualTo("assets/gml/object_manifest.gml"));
+        Assert.That(point.Sites[0].File, Is.EqualTo("gml/NpcId.gml"));
+        Assert.That(point.Sites[1].File, Is.EqualTo("gml/NpcId.gml"));
+        Assert.That(point.Sites[2].File, Is.EqualTo("gml/object_manifest.gml"));
         Assert.That(point.Files,
-            Is.EqualTo(new[] { "assets/gml/NpcId.gml", "assets/gml/object_manifest.gml" }));
+            Is.EqualTo(new[] { "gml/NpcId.gml", "gml/object_manifest.gml" }));
     }
 
     [Test]
@@ -265,13 +265,13 @@ public class ExtensionCatalogLoaderTest
     [Test]
     public void ShouldRejectAVacancyFileUnderTheGmlTree()
     {
-        // a vacancy stub is data. Under assets/gml/ it would reach the compile
+        // a vacancy stub is data. Under gml/ it would reach the compile
         // gate's collection and be handed to momi-gml-check as if it were source
         var errors = ErrorsFor(With(
             "path    = \"fiddle/npcs/{{symbol}}.toml\"",
             "path    = \"gml/scripts/mmapi/{{symbol}}.toml\""));
 
-        Assert.That(errors, Does.Contain("is under assets/gml/"));
+        Assert.That(errors, Does.Contain("is under gml/"));
         Assert.That(errors, Does.Contain("data, not source"));
     }
 

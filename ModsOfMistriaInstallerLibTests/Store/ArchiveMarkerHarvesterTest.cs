@@ -52,7 +52,7 @@ public class ArchiveMarkerHarvesterTest
     [Test]
     public void ShouldHarvestLiveAndVacantMarkerSymbols()
     {
-        var archive = WriteZip(("assets/gml/NpcId.gml", """
+        var archive = WriteZip(("gml/NpcId.gml", """
             enum NpcId {
                 Ari,
                 Eiland,
@@ -70,7 +70,7 @@ public class ArchiveMarkerHarvesterTest
     [Test]
     public void ShouldIgnoreMarkersOfOtherPointsAndSites()
     {
-        var archive = WriteZip(("assets/gml/NpcId.gml", """
+        var archive = WriteZip(("gml/NpcId.gml", """
             enum NpcId {
                 Ari,
                 modauthor_luna = 1, // mmapi_ext:npc_roster:enum_member:modauthor_luna
@@ -101,7 +101,7 @@ public class ArchiveMarkerHarvesterTest
     [Test]
     public void ShouldReturnEmptyWhenTheEnumFileCarriesNoMarkers()
     {
-        var archive = WriteZip(("assets/gml/NpcId.gml", """
+        var archive = WriteZip(("gml/NpcId.gml", """
             enum NpcId {
                 Ari,
                 Eiland,
@@ -117,7 +117,7 @@ public class ArchiveMarkerHarvesterTest
     {
         // real markers run to end of line. A garbled one whose symbol run is
         // interrupted must not contribute the prefix as if it were the symbol
-        var archive = WriteZip(("assets/gml/NpcId.gml", """
+        var archive = WriteZip(("gml/NpcId.gml", """
             enum NpcId {
                 Ari,
                 x = 1, // mmapi_ext:npc_roster:enum_member:modauthor_lu!corrupted
@@ -159,7 +159,7 @@ public class ArchiveMarkerHarvesterTest
             """ + "\n";
         var catalog = SeamCatalogLoader.Load(
             Encoding.UTF8.GetBytes(renamedSiteCatalog), "seams.toml");
-        var archive = WriteZip(("assets/gml/NpcId.gml", """
+        var archive = WriteZip(("gml/NpcId.gml", """
             enum NpcId {
                 Ari,
                 modauthor_luna = 1, // mmapi_ext:npc_roster:member:modauthor_luna

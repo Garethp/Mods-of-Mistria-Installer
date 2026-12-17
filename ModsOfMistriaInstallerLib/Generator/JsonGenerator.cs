@@ -7,6 +7,8 @@ namespace Garethp.ModsOfMistriaInstallerLib.Generator;
 [InformationGenerator(2)]
 public class JsonGenerator: IGenerator
 {
+    // The animation data files belong to AnimationDataGenerator, so they are
+    // not merged as JSON.
     private IEnumerable<string> GetFiles(IMod mod)
     {
         return mod.GetAllFiles(".json")
@@ -14,7 +16,8 @@ public class JsonGenerator: IGenerator
             .Select(p => RelativePath(mod, p))
             .Where(p => !p.Equals("manifest.json", StringComparison.OrdinalIgnoreCase))
             .Where(p => !p.StartsWith("points/", StringComparison.OrdinalIgnoreCase) &&
-                        !p.StartsWith("points\\", StringComparison.OrdinalIgnoreCase));
+                        !p.StartsWith("points\\", StringComparison.OrdinalIgnoreCase))
+            .Where(p => !AnimationDataGenerator.IsAnimationDataFile(p));
     }
     
     public GeneratedInformation Generate(IMod mod)

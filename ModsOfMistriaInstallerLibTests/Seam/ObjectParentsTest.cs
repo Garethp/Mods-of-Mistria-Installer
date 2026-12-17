@@ -106,14 +106,14 @@ public class ObjectParentsTest
     {
         MemoryPristineSource pristine = new(new Dictionary<string, byte[]>
         {
-            ["assets/gml/objects/obj_sap.gml"] =
+            ["gml/objects/obj_sap.gml"] =
                 Encoding.UTF8.GetBytes("""object_create("obj_sap", object_reserve("par_monster"), {});"""),
-            ["assets/gml/objects/obj_adeline.gml"] =
+            ["gml/objects/obj_adeline.gml"] =
                 Encoding.UTF8.GetBytes("""object_create("obj_adeline", object_reserve("par_NPC"), {});"""),
-            ["assets/gml/scripts/mmapi/mmapi.gml"] =
+            ["gml/scripts/mmapi/mmapi.gml"] =
                 Encoding.UTF8.GetBytes("""object_create("obj_ours", object_reserve("par_framework_only"), {});"""),
-            ["assets/gml/scripts/Broken.gml"] = [0xFF, 0xFE, 0x00],
-            ["assets/fiddle/not_gml.toml"] =
+            ["gml/scripts/Broken.gml"] = [0xFF, 0xFE, 0x00],
+            ["fiddle/not_gml.toml"] =
                 Encoding.UTF8.GetBytes("""object_create("obj_x", object_reserve("par_not_gml"), {});"""),
         });
 

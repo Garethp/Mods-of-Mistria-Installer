@@ -1,21 +1,26 @@
 using Garethp.ModsOfMistriaInstallerLib.Generator;
 using Garethp.ModsOfMistriaInstallerLib.ModTypes;
 using Garethp.ModsOfMistriaInstallerLib.Operations;
+using Garethp.ModsOfMistriaInstallerLib.SpriteTags;
 using Garethp.ModsOfMistriaInstallerLib.Utils;
-using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
 using Tomlyn;
 using Tomlyn.Model;
 using Toml = Garethp.ModsOfMistriaInstallerLib.Utils.Toml;
 
 namespace Garethp.ModsOfMistriaInstallerLib.Installer;
 
-// Processes momi/furniture/*.toml compact definitions and generates the data-layer
-// content that virtual meta.toml files can't cover:
-//   • data_files/animation/generated/outlines.json       — icon → outline mapping
-//   • data_files/animation/generated/shadow_manifest.json — mask → shadow mapping
-//   • fiddle/items/furniture/<set>.toml                  — item definitions
-//   • fiddle/object_prototypes/furniture.toml            — object prototype entries
+// Turns a mod's furniture content into game data. Each section of a
+// momi/furniture/*.toml definition becomes an item in
+// fiddle/items/furniture/<file>.toml and an object prototype in
+// fiddle/object_prototypes/furniture.toml. The compact layout merges the
+// tables under momi/furniture/items into fiddle/items/furniture/<file>.toml
+// and the tables under momi/furniture/objects into
+// fiddle/object_prototypes/furniture.toml.
+//
+// Links between sprites go into the GeneratedInformation, and the install
+// writes them as tags on the source sprites' metas once every mod has placed
+// its sprites. An item icon links to its outline sprite, and a definition
+// whose mask image is present links its mask sprite to its shadow sprite.
 public class FurnitureInstaller(
     Dictionary<string, string> fileNameUidMapping,
     IFileModifier fileModifier)
@@ -26,14 +31,17 @@ public class FurnitureInstaller(
         GeneratedInformation generatedInformation,
         Action<string, string> reportStatus
     ) {
-        InstallLegacyDefinitions(mod, reportStatus);
+        InstallLegacyDefinitions(mod, generatedInformation, reportStatus);
         InstallCompactItemFiles(mod, reportStatus);
         InstallCompactObjectFiles(mod, reportStatus);
-        InstallCompactOutlines(mod, reportStatus);
+        InstallCompactOutlines(mod, generatedInformation, reportStatus);
     }
 
 
-    private void InstallLegacyDefinitions(IMod mod, Action<string, string> reportStatus)
+    private void InstallLegacyDefinitions(
+        IMod mod,
+        GeneratedInformation generatedInformation,
+        Action<string, string> reportStatus)
     {
         if (!mod.HasFilesInFolder("momi/furniture", ".toml"))
             return;
@@ -49,8 +57,8 @@ public class FurnitureInstaller(
             {
                 var hasMask = mod.FileExists(
                     $"animations/Placeables/Furniture/{def.Sprite}_mask.png");
-                InstallOutlines(def);
-                if (hasMask) InstallShadowManifest(def);
+                RegisterOutline(generatedInformation, def.IconSprite, def.OutlineSprite);
+                if (hasMask) RegisterShadow(generatedInformation, def.MaskSprite, def.ShadowSprite);
                 InstallItemFiddle(def);
                 InstallObjectPrototype(def);
                 reportStatus($"Generated furniture data for: {def.Id}", "");
@@ -67,7 +75,10 @@ public class FurnitureInstaller(
             .Where(p => p.Replace('\\', '/').StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
     }
 
-    private void InstallCompactOutlines(IMod mod, Action<string, string> reportStatus)
+    private static void InstallCompactOutlines(
+        IMod mod,
+        GeneratedInformation generatedInformation,
+        Action<string, string> reportStatus)
     {
         const string prefix = "momi/furniture/images/ui/";
         var outlinePngs = mod.GetAllFiles(".png")
@@ -85,7 +96,7 @@ public class FurnitureInstaller(
             var outlineSprite = Path.GetFileNameWithoutExtension(relPath);
             var iconSprite    = outlineSprite[..^"_outline".Length];
 
-            RegisterOutline(iconSprite, outlineSprite);
+            RegisterOutline(generatedInformation, iconSprite, outlineSprite);
             reportStatus($"Linked outline: {iconSprite} → {outlineSprite}", "");
         }
     }
@@ -134,22 +145,18 @@ public class FurnitureInstaller(
     }
 
 
-    private void InstallOutlines(FurnitureDefinition def)
+    // Links an item icon to the sprite the game draws as its outline.
+    private static void RegisterOutline(
+        GeneratedInformation generatedInformation, string iconSprite, string outlineSprite)
     {
-        RegisterOutline(def.IconSprite, def.OutlineSprite);
+        generatedInformation.SpriteLinks.Add(SpriteLink.Outline(iconSprite, outlineSprite));
     }
 
-    private void RegisterOutline(string iconSprite, string outlineSprite)
+    // Links a sprite to the sprite the game draws as its shadow.
+    private static void RegisterShadow(
+        GeneratedInformation generatedInformation, string sprite, string shadowSprite)
     {
-        var dest = DestinationPath("data_files/animation/outlines.json");
-        MergeJson(dest, new JObject { [iconSprite] = outlineSprite });
-    }
-
-
-    private void InstallShadowManifest(FurnitureDefinition def)
-    {
-        var dest = DestinationPath("data_files/animation/shadow_manifest.json");
-        MergeJson(dest, new JObject { [def.MaskSprite] = def.ShadowSprite });
+        generatedInformation.SpriteLinks.Add(SpriteLink.Shadow(sprite, shadowSprite));
     }
 
     // ── fiddle/items/furniture/<set>.toml ─────────────────────────────────────
@@ -217,24 +224,6 @@ public class FurnitureInstaller(
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
-
-    private void MergeJson(string destPath, JObject patch)
-    {
-        if (fileModifier.Exists(destPath))
-        {
-            var existing = JObject.Parse(fileModifier.Read(destPath));
-            existing.Merge(patch, new JsonMergeSettings
-            {
-                MergeArrayHandling     = MergeArrayHandling.Union,
-                MergeNullValueHandling = MergeNullValueHandling.Merge,
-            });
-            fileModifier.Write(destPath, existing.ToString(Formatting.Indented));
-        }
-        else
-        {
-            fileModifier.Write(destPath, patch.ToString(Formatting.Indented));
-        }
-    }
 
     private void MergeToml(string destPath, TomlTable patch)
     {

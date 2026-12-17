@@ -6,11 +6,6 @@ namespace Garethp.ModsOfMistriaInstallerLib.Utils;
 // throwing so each caller feeds its own error channel.
 public static class PathSafety
 {
-    // The install-relative root every written path lives under. Catalog
-    // `file` values and staged keys are all `assets/...`, which is also how
-    // the pristine zip names its entries.
-    private const string Root = "assets/";
-
     // Null when `rel` is safe to join under the install root. `source` names
     // the file and field the path came from.
     public static string? PathProblem(string rel, string source)
@@ -27,9 +22,6 @@ public static class PathSafety
         if (rel.Split('/').Any(part => part is "." or ".."))
             return $"{source}: '{rel}' carries a '.' or '..' segment - it could resolve "
                    + "outside the install";
-        if (!rel.StartsWith(Root, StringComparison.Ordinal))
-            return $"{source}: '{rel}' is not under {Root} - every written path stays "
-                   + "inside the assets store";
         return null;
     }
 }

@@ -228,7 +228,7 @@ There is no template override op. Overrides normally need a temporary result and
 | Field | Default | Meaning |
 | ----- | ------- | ------- |
 | `id` | - | Unique entry id. Also seeds the default marker and catch variable. |
-| `file` | - | Engine path such as `gml/scripts/Tango.gml`. `assets/gml/...` is also accepted, and backslashes normalize to slashes. |
+| `file` | - | Engine path such as `gml/scripts/Tango.gml`. Backslashes normalize to slashes. |
 | `op` | - | One of the six ops above. Its generated dispatcher must agree with the hook's declared kind. |
 | `hook` | - | The one hook this template seam provides. |
 | `context_before`, `context_after` | empty | Exact-text locator authored from pristine context. Use this pair or `target`, never both. |
@@ -353,7 +353,7 @@ provides = ["local.get", "local.missing"]
 | `args` | Non-negative integer giving the exact argument count every rewritten direct call must pass. |
 | `provides` | Nonempty list of hooks dispatched by the wrapper. |
 
-Call rewrites run after every seam and engine fix across all engine `.gml` files, so they also see calls introduced by replacements. Files under `assets/gml/scripts/mmapi/` are excluded, allowing the wrapper to reach the native function without re-entering itself.
+Call rewrites run after every seam and engine fix across all engine `.gml` files, so they also see calls introduced by replacements. Files under `gml/scripts/mmapi/` are excluded, allowing the wrapper to reach the native function without re-entering itself.
 
 The scanner ignores comments, strings, and longer sibling identifiers. It fails closed if the callee appears as a member call, gains a GML definition, is called with another arity, or has no direct call sites anywhere. Rewrites cannot share a callee, rewrite to themselves, or chain into another rewrite's callee. Bare references that do not call the function are outside this scan, so audit them manually before choosing a tree-wide rewrite.
 
@@ -476,7 +476,7 @@ seam-diff C:\old\assets.zip -> C:\new\assets.zip
   catalog: 146 regions compared
   RESULT: REVIEW - 41 region(s) changed, 3 missing
 
-  - seam 'player_incoming_damage': the lines around the anchor in assets/gml/objects/characters/obj_ari.gml (lines 1801-1834): CHANGED
+  - seam 'player_incoming_damage': the lines around the anchor in gml/objects/characters/obj_ari.gml (lines 1801-1834): CHANGED
       ... (18 lines unchanged, resuming at 1819)
                           var damage_was_acid = has_flag(next_dmg.tarball.flags, CombatFlag.Acid);
                           var is_dead = ARI.modify_health(final_dmg, damage_was_acid == false);
