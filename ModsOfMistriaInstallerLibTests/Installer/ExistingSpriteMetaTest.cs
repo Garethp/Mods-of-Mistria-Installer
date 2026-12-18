@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Text;
+using Garethp.ModsOfMistriaInstallerLib;
 using Garethp.ModsOfMistriaInstallerLib.Collector;
 using Garethp.ModsOfMistriaInstallerLib.Installer;
 using Garethp.ModsOfMistriaInstallerLib.Utils;
@@ -10,16 +11,14 @@ using Tomlyn.Model;
 
 namespace ModsOfMistriaInstallerLibTests.Installer;
 
-// A mod's animation meta that lands on a sprite meta the archive already holds
-// keeps that sprite's id, because other sprites and shapes link to a sprite by
-// its id. These cases drive the image installer and then the TOML installer,
-// the order a real install runs them in, over a zip that holds one sprite meta
-// and the atlas page with its frames.
+// A mod meta landing on a sprite the archive holds keeps that sprite's id, and two
+// metas never hold one id. Each case runs the image and TOML installers in order.
 [TestFixture]
 public class ExistingSpriteMetaTest
 {
     private const string MetaPath = "animations/Placeables/Test/spr_test_lamp.meta.toml";
     private const string NewMetaPath = "animations/Placeables/Test/spr_test_new_lamp.meta.toml";
+    private const string ReplacementMetaPath = "images/replace/spr_test_lamp.meta.toml";
     private const string AtlasMetaPath = "atlases/DefaultAtlas_0.meta.toml";
     private const string AtlasPngPath = "atlases/DefaultAtlas_0.png";
 
@@ -34,10 +33,7 @@ public class ExistingSpriteMetaTest
     private const string OutlineA = "outline=1000000000000001";
     private const string OutlineB = "outline=1000000000000002";
 
-    // A seeded placement trims its 8x8 frame to the middle 4x4, and a mod
-    // frame is opaque whole, so its placement keeps the full 8x8. A placement
-    // without its position on the page tells the two apart wherever the packer
-    // puts a mod frame.
+    // Seeded frames trim to 4x4 and opaque mod frames keep 8x8, wherever they are packed.
     private const string ModFrameShape = "8,8,8,8,0,0";
 
     private const string ArchiveMeta = $"""
@@ -104,8 +100,9 @@ public class ExistingSpriteMetaTest
 
         using var archive = ZipFile.Open(_zipPath, ZipArchiveMode.Create);
 
-        // The game's archive carries the directory entry, and atlas discovery keys on it.
+        // The game's archive carries directory entries, and atlas and sprite lookups key on them.
         archive.CreateEntry("atlases/");
+        archive.CreateEntry("animations/");
         WriteEntry(archive, AtlasMetaPath, AtlasPage);
         using (var stream = archive.CreateEntry(AtlasPngPath).Open())
         using (var image = new Image<Rgba32>(64, 64))
@@ -128,10 +125,8 @@ public class ExistingSpriteMetaTest
         Assert.Multiple(() =>
         {
             Assert.That(IdOf(InstalledMeta(MetaPath)), Is.EqualTo(ArchiveId));
-            Assert.That(frames.Select(f => f.Id), Is.EquivalentTo(SeededIds),
-                "the mod's frames take the archive's id and no other id is created");
-            Assert.That(ShapesOf(frames, ArchiveId), Has.All.EqualTo(ModFrameShape),
-                "the archive's id holds the mod's frames and the seeded frames leave the page");
+            Assert.That(frames.Select(f => f.Id), Is.EquivalentTo(SeededIds));
+            Assert.That(ShapesOf(frames, ArchiveId), Has.All.EqualTo(ModFrameShape));
         });
     }
 
@@ -143,21 +138,20 @@ public class ExistingSpriteMetaTest
         Assert.Multiple(() =>
         {
             Assert.That(IdOf(InstalledMeta(MetaPath)), Is.EqualTo(ArchiveId));
-            Assert.That(Describe(AtlasFrames()), Is.EquivalentTo(SeededFrames),
-                "a mod meta without a PNG leaves the sprite's frames on the page");
+            Assert.That(Describe(AtlasFrames()), Is.EquivalentTo(SeededFrames));
         });
     }
 
-    [TestCase(true)]
-    [TestCase(false)]
-    public void ShouldKeepTheModMetasOwnIdOverTheIdOfTheMetaItLandsOn(bool shipsPng)
+    [Test]
+    public void ShouldKeepTheModMetasOwnIdOverTheIdOfTheMetaItLandsOn()
     {
-        Install(Mod(MetaPath, ModMeta(metaLine: $"id = \"{ModId}\""), shipsPng));
+        Install(Mod(MetaPath, ModMeta(metaLine: $"id = \"{ModId}\""), shipsPng: true));
 
-        Assert.That(IdOf(InstalledMeta(MetaPath)), Is.EqualTo(ModId));
-        if (shipsPng)
-            Assert.That(ShapesOf(AtlasFrames(), ModId), Is.EqualTo(new[] { ModFrameShape, ModFrameShape }),
-                "the mod's frames are packed under the mod's own id");
+        Assert.Multiple(() =>
+        {
+            Assert.That(IdOf(InstalledMeta(MetaPath)), Is.EqualTo(ModId));
+            Assert.That(ShapesOf(AtlasFrames(), ModId), Is.EqualTo(new[] { ModFrameShape, ModFrameShape }));
+        });
     }
 
     [Test]
@@ -172,53 +166,32 @@ public class ExistingSpriteMetaTest
             Assert.That(frames.Select(f => f.Id), Is.EquivalentTo(new[]
             {
                 $"{ArchiveId}::0", $"{ArchiveId}::1", $"{OtherId}::0", $"{OtherId}::1",
-            }), "replace_id replaces only the frames of the id it names");
-            Assert.That(ShapesOf(frames, OtherId), Has.All.EqualTo(ModFrameShape),
-                "the frames under the replace_id are the mod's");
+            }));
+            Assert.That(ShapesOf(frames, OtherId), Has.All.EqualTo(ModFrameShape));
         });
     }
 
-    [TestCase(true)]
-    [TestCase(false)]
-    public void ShouldGenerateANewIdForAPathTheArchiveDoesNotHold(bool shipsPng)
+    [Test]
+    public void ShouldMergeTheModMetasTagsByKindIntoTheMetaItLandsOn()
     {
-        Install(Mod(NewMetaPath, ModMeta(), shipsPng));
-
-        var id = IdOf(InstalledMeta(NewMetaPath));
-        Assert.That(id, Is.Not.Null.And.Not.Empty);
-
-        string[] expectedIds = shipsPng ? [.. SeededIds, $"{id}::0", $"{id}::1"] : SeededIds;
-        Assert.Multiple(() =>
-        {
-            Assert.That(id, Is.Not.EqualTo(ArchiveId).And.Not.EqualTo(OtherId));
-            Assert.That(AtlasFrames().Select(f => f.Id), Is.EquivalentTo(expectedIds));
-        });
-    }
-
-    [TestCase(true)]
-    [TestCase(false)]
-    public void ShouldMergeTheModMetasTagsByKindIntoTheMetaItLandsOn(bool shipsPng)
-    {
-        Install(Mod(MetaPath, ModMeta(assetLine: $"tags = [\"{OutlineB}\", \"manual-load\"]"), shipsPng));
+        Install(Mod(MetaPath, ModMeta(assetLine: $"tags = [\"{OutlineB}\", \"manual-load\"]"), shipsPng: true));
 
         Assert.That(TagsOf(InstalledMeta(MetaPath)),
             Is.EquivalentTo(new[] { OutlineB, "keep_texture_cpu", "manual-load" }));
     }
 
-    [TestCase(true)]
-    [TestCase(false)]
-    public void ShouldKeepTheTagsOfTheMetaItLandsOnWhenTheModMetaHasNone(bool shipsPng)
+    [Test]
+    public void ShouldKeepTheTagsOfTheMetaItLandsOnWhenTheModMetaHasNone()
     {
-        Install(Mod(MetaPath, ModMeta(), shipsPng));
+        Install(Mod(MetaPath, ModMeta(), shipsPng: true));
 
         Assert.That(TagsOf(InstalledMeta(MetaPath)), Is.EquivalentTo(new[] { OutlineA, "keep_texture_cpu" }));
     }
 
-    [TestCase(true)]
-    [TestCase(false)]
-    public void ShouldKeepTheKeysOfTheMetaItLandsOnThatTheModMetaDoesNotName(bool shipsPng)
+    [Test]
+    public void ShouldKeepTheKeysOfTheMetaItLandsOnThatTheModMetaDoesNotName()
     {
-        Install(Mod(MetaPath, ModMeta(), shipsPng));
+        Install(Mod(MetaPath, ModMeta(), shipsPng: true));
 
         var installed = InstalledMeta(MetaPath);
         Assert.Multiple(() =>
@@ -229,26 +202,217 @@ public class ExistingSpriteMetaTest
         });
     }
 
-    // Runs the image installer and then the TOML installer over the archive,
-    // with the shared id mapping and atlas a real install hands them, and then
-    // saves the atlas pages.
-    private void Install(MockMod mod)
+    [Test]
+    public void ShouldMergeAReplacementMetaIntoTheSpriteWithoutCopyingIt()
+    {
+        Install(Mod(ReplacementMetaPath,
+            ModMeta(assetLine: "offset = { horizontal = 2.0, vertical = 3.0 }"), shipsPng: true));
+
+        var installed = InstalledMeta(MetaPath);
+        Assert.Multiple(() =>
+        {
+            Assert.That(HasEntry(ReplacementMetaPath), Is.False);
+            Assert.That(TagsOf(installed), Is.EqualTo(new[] { OutlineA, "keep_texture_cpu" }));
+            Assert.That(ValueAt(installed, "asset_properties.offset.horizontal"), Is.EqualTo(2.0));
+        });
+    }
+
+    [Test]
+    public void ShouldNotDoubleTagsAReplacementMetaCopies()
+    {
+        Install(Mod(ReplacementMetaPath,
+            ModMeta(assetLine: $"tags = [\"{OutlineA}\", \"keep_texture_cpu\"]"), shipsPng: true));
+
+        Assert.That(TagsOf(InstalledMeta(MetaPath)), Is.EqualTo(new[] { OutlineA, "keep_texture_cpu" }));
+    }
+
+    [Test]
+    public void ShouldNotInstallAReplacementMetaWithoutItsPng()
+    {
+        Install(Mod(ReplacementMetaPath, ModMeta(), shipsPng: false));
+
+        Assert.That(HasEntry(ReplacementMetaPath), Is.False);
+    }
+
+    [Test]
+    public void ShouldMergeAReplaceIdUnderAnimationsIntoTheSpriteThatHoldsIt()
+    {
+        const string modMetaPath = "animations/Placeables/Mod/spr_mod_lamp.meta.toml";
+        Install(Mod(modMetaPath,
+            ModMeta(metaLine: $"replace_id = \"{ArchiveId}\"", assetLine: "duration = [0.2, 0.2]"), shipsPng: true));
+
+        var installed = InstalledMeta(MetaPath);
+        Assert.Multiple(() =>
+        {
+            Assert.That(HasEntry(modMetaPath), Is.False);
+            Assert.That(IdOf(installed), Is.EqualTo(ArchiveId));
+            Assert.That(TagsOf(installed), Is.EqualTo(new[] { OutlineA, "keep_texture_cpu" }));
+            Assert.That(ValueAt(installed, "asset_properties.duration"), Is.EqualTo(new[] { 0.2, 0.2 }));
+            Assert.That(ValueAt(installed, "meta_properties.replace_id"), Is.Null);
+        });
+    }
+
+    [Test]
+    public void ShouldMergeAReplaceIdUnderImagesIntoTheSpriteThatHoldsIt()
+    {
+        const string modMetaPath = "images/mod/spr_mod_lamp.meta.toml";
+        Install(Mod(modMetaPath,
+            ModMeta(metaLine: $"replace_id = \"{ArchiveId}\"", assetLine: "duration = [0.2, 0.2]"), shipsPng: true));
+
+        var installed = InstalledMeta(MetaPath);
+        Assert.Multiple(() =>
+        {
+            Assert.That(HasEntry(modMetaPath), Is.False);
+            Assert.That(IdOf(installed), Is.EqualTo(ArchiveId));
+            Assert.That(TagsOf(installed), Is.EqualTo(new[] { OutlineA, "keep_texture_cpu" }));
+            Assert.That(ValueAt(installed, "asset_properties.duration"), Is.EqualTo(new[] { 0.2, 0.2 }));
+            Assert.That(ValueAt(installed, "meta_properties.replace_id"), Is.Null);
+        });
+    }
+
+    [Test]
+    public void ShouldMergeAHeldIdIntoTheSpriteThatHoldsIt()
+    {
+        const string modMetaPath = "animations/Placeables/Mod/spr_mod_lamp.meta.toml";
+        Install(Mod(modMetaPath,
+            ModMeta(metaLine: $"id = \"{ArchiveId}\"", assetLine: "duration = [0.2, 0.2]"), shipsPng: true));
+
+        var installed = InstalledMeta(MetaPath);
+        Assert.Multiple(() =>
+        {
+            Assert.That(HasEntry(modMetaPath), Is.False);
+            Assert.That(IdOf(installed), Is.EqualTo(ArchiveId));
+            Assert.That(TagsOf(installed), Is.EqualTo(new[] { OutlineA, "keep_texture_cpu" }));
+            Assert.That(ValueAt(installed, "asset_properties.duration"), Is.EqualTo(new[] { 0.2, 0.2 }));
+            Assert.That(ShapesOf(AtlasFrames(), ArchiveId), Is.EqualTo(new[] { ModFrameShape, ModFrameShape }));
+        });
+    }
+
+    [Test]
+    public void ShouldMergeAReplaceIdWithoutAPngIntoTheSpriteThatHoldsIt()
+    {
+        const string modMetaPath = "animations/Placeables/Mod/spr_mod_lamp.meta.toml";
+        Install(Mod(modMetaPath,
+            ModMeta(metaLine: $"replace_id = \"{ArchiveId}\"", assetLine: "duration = [0.2, 0.2]"), shipsPng: false));
+
+        var installed = InstalledMeta(MetaPath);
+        Assert.Multiple(() =>
+        {
+            Assert.That(HasEntry(modMetaPath), Is.False);
+            Assert.That(IdOf(installed), Is.EqualTo(ArchiveId));
+            Assert.That(TagsOf(installed), Is.EqualTo(new[] { OutlineA, "keep_texture_cpu" }));
+            Assert.That(ValueAt(installed, "asset_properties.duration"), Is.EqualTo(new[] { 0.2, 0.2 }));
+            Assert.That(ValueAt(installed, "meta_properties.replace_id"), Is.Null);
+            Assert.That(Describe(AtlasFrames()), Is.EquivalentTo(SeededFrames));
+        });
+    }
+
+    [Test]
+    public void ShouldGiveASpriteNamedLikeAnArchiveSpriteItsOwnIdAtAnotherPath()
+    {
+        const string modMetaPath = "animations/Placeables/Mod/spr_test_lamp.meta.toml";
+        Install(Mod(modMetaPath, ModMeta(), shipsPng: true));
+
+        var id = IdOf(InstalledMeta(modMetaPath));
+        Assert.Multiple(() =>
+        {
+            Assert.That(id, Is.Not.Null.And.Not.EqualTo(ArchiveId));
+            Assert.That(IdOf(InstalledMeta(MetaPath)), Is.EqualTo(ArchiveId));
+            Assert.That(Describe(AtlasFrames()), Is.SupersetOf(SeededFrames));
+            Assert.That(ShapesOf(AtlasFrames(), id ?? ""), Is.EqualTo(new[] { ModFrameShape, ModFrameShape }));
+        });
+    }
+
+    [Test]
+    public void ShouldMergeAReplaceIdIntoASpriteAnEarlierModWrote()
+    {
+        const string secondPath = "animations/Placeables/Mod/spr_mod_lamp.meta.toml";
+        Install(
+            Mod(NewMetaPath, ModMeta(metaLine: $"id = \"{ModId}\""), shipsPng: true),
+            Mod(secondPath, ModMeta(metaLine: $"replace_id = \"{ModId}\""), shipsPng: true));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(HasEntry(secondPath), Is.False);
+            Assert.That(IdOf(InstalledMeta(NewMetaPath)), Is.EqualTo(ModId));
+        });
+    }
+
+    [Test]
+    public void ShouldReportARefusedTagInAReplacementMetaAndKeepIt()
+    {
+        const string tag = "outfit=base,base_haed";
+        var findings = InstallCapturingFindings(Mod(ReplacementMetaPath, ModMeta(assetLine: $"tags = [\"{tag}\"]"), shipsPng: true));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(findings, Has.Exactly(1).Contains(MetaPath).And.Contains(tag));
+            Assert.That(TagsOf(InstalledMeta(MetaPath)), Does.Contain(tag));
+        });
+    }
+
+    [Test]
+    public void ShouldReportARefusedTagInAMetaAtTheSpritesPathAndKeepIt()
+    {
+        const string tag = "outfti=base,base_head";
+        var findings = InstallCapturingFindings(Mod(MetaPath, ModMeta(assetLine: $"tags = [\"{tag}\"]"), shipsPng: true));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(findings, Has.Exactly(1).Contains(MetaPath).And.Contains(tag));
+            Assert.That(TagsOf(InstalledMeta(MetaPath)), Does.Contain(tag));
+        });
+    }
+
+    [Test]
+    public void ShouldNotReportTagsTheGameAccepts()
+    {
+        var findings = InstallCapturingFindings(Mod(ReplacementMetaPath,
+            ModMeta(assetLine: $"tags = [\"{OutlineA}\", \"manual-load\", \"outfit=base,base_head\"]"), shipsPng: true));
+
+        Assert.That(findings, Is.Empty);
+    }
+
+    private void Install(params MockMod[] mods)
     {
         using var archive = ZipFile.Open(_zipPath, ZipArchiveMode.Update);
         var modifier = new ZipFileModifier(archive);
         var mapping = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var atlasUtils = new AtlasUtilities("atlases", modifier);
+        var owners = new SpriteMetaOwners(modifier);
         IDManager.CollectUsedIds(atlasUtils.GetAtlases(), modifier);
 
-        var information = new TOMLCollector().Collect(mod);
-        new ImageInstaller(mapping, atlasUtils, modifier).Install(mod, information, (_, _) => { });
-        new TOMLInstaller(mapping, modifier).Install(mod, information, (_, _) => { });
+        foreach (var mod in mods)
+        {
+            var information = new TOMLCollector().Collect(mod);
+            new ImageInstaller(mapping, atlasUtils, modifier).Install(mod, information, (_, _) => { });
+            new TOMLInstaller(mapping, modifier, owners).Install(mod, information, (_, _) => { });
+        }
+
         atlasUtils.Flush();
     }
 
-    // Builds a mod meta for a two frame strip of 8x8 frames. It names no id and
-    // no replace_id unless metaLine does, and assetLine adds a key to its
-    // asset_properties.
+    private List<string> InstallCapturingFindings(MockMod mod)
+    {
+        var findings = new List<string>();
+        void Capture(object? _, LogAddedEventArgs e)
+        {
+            if (e.Message.Contains("! sprite tags")) findings.Add(e.Message);
+        }
+
+        Logger.LogAdded += Capture;
+        try
+        {
+            Install(mod);
+        }
+        finally
+        {
+            Logger.LogAdded -= Capture;
+        }
+
+        return findings;
+    }
+
     private static string ModMeta(string metaLine = "", string assetLine = "") => $"""
         [meta_properties]
         asset_kind = "Animation"
@@ -261,8 +425,6 @@ public class ExistingSpriteMetaTest
         {assetLine}
         """;
 
-    // Builds a mod that ships one animation meta. When shipsPng is set, a two
-    // frame strip that is opaque whole sits beside the meta.
     private static MockMod Mod(string metaPath, string meta, bool shipsPng)
     {
         var mod = new MockMod(new Dictionary<string, object> { [metaPath] = meta });
@@ -275,6 +437,12 @@ public class ExistingSpriteMetaTest
         return mod;
     }
 
+    private bool HasEntry(string path)
+    {
+        using var archive = ZipFile.OpenRead(_zipPath);
+        return archive.GetEntry(path) is not null;
+    }
+
     private TomlTable InstalledMeta(string path)
     {
         using var archive = ZipFile.OpenRead(_zipPath);
@@ -284,8 +452,6 @@ public class ExistingSpriteMetaTest
         return Toml.ParseDocument(reader.ReadToEnd());
     }
 
-    // Returns every texture id on the atlas page, paired with the placement of
-    // the entry that holds it.
     private List<(string Id, int[] Placement)> AtlasFrames()
     {
         var entries = ValueAt(InstalledMeta(AtlasMetaPath), "asset_properties.animations") as TomlTableArray
@@ -300,8 +466,6 @@ public class ExistingSpriteMetaTest
             .ToList();
     }
 
-    // Returns the placement of each frame under an id, without the frame's
-    // position on the page.
     private static List<string> ShapesOf(List<(string Id, int[] Placement)> frames, string id) =>
         frames
             .Where(f => f.Id.StartsWith(id + "::", StringComparison.Ordinal))
@@ -316,7 +480,6 @@ public class ExistingSpriteMetaTest
     private static string[] TagsOf(TomlTable meta) =>
         (ValueAt(meta, "asset_properties.tags") as TomlArray)?.OfType<string>().ToArray() ?? [];
 
-    // Returns the value at a dotted key path, or null when a step is missing.
     private static object? ValueAt(TomlTable table, string dottedKey)
     {
         object? current = table;

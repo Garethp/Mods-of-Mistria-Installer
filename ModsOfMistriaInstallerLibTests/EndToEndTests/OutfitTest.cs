@@ -364,8 +364,7 @@ public class OutfitTest
         );
     }
 
-    // The game reads links between sprites from the tags on their meta files,
-    // so an install writes none of these files.
+    // The game reads sprite links from meta tags, so an install writes none of these.
     private static readonly string[] SpriteLinkJsonFiles =
     [
         "data_files/animation/outlines.json",

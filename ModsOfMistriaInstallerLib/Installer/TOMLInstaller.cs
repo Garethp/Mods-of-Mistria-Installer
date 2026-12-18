@@ -10,6 +10,7 @@ namespace Garethp.ModsOfMistriaInstallerLib.Installer;
 
 // Installs all TOML files from a mod:
 //   • spr_*.meta.toml   → copies to the same path in the archive, injects the ID from FileNameUIDMapping
+//                         (a meta naming an id another meta holds merges into that meta instead)
 //   • poly_*.meta.toml  → copies to the same path in the archive, generates a new ID, links required_assets
 //   • other *.toml      → merges with the existing game file using MOMI patch semantics
 //   • other *.meta.toml → copies/merges as plain TOML
@@ -17,17 +18,30 @@ namespace Garethp.ModsOfMistriaInstallerLib.Installer;
 // ImageInstaller must run first so FileNameUIDMapping is populated.
 public class TOMLInstaller(
     Dictionary<string, string> fileNameUidMapping,
-    IFileModifier modifier)
+    IFileModifier modifier,
+    SpriteMetaOwners? metaOwners = null)
     : Installer(fileNameUidMapping)
 {
+    private const string ReplacementFolder = "images/replace/";
+
+    // Shared across an install so each mod sees the metas earlier mods wrote.
+    private readonly SpriteMetaOwners _metaOwners = metaOwners ?? new SpriteMetaOwners(modifier);
+
     public override void Install(
-        IMod mod, 
+        IMod mod,
         GeneratedInformation generatedInformation,
         Action<string, string> reportStatus
     ) {
         foreach (var animationGroup in generatedInformation.AnimationGroups.Values)
         {
-            if (animationGroup.HasAnimation)
+            // ImageInstaller merges a replacement meta into the sprite it replaces.
+            if (animationGroup.HasAnimation && IsReplacementMeta(animationGroup.AnimationMetaRelPath!.FilePath))
+            {
+                if (!animationGroup.HasPng)
+                    reportStatus($"Skipped {animationGroup.AnimationMetaRelPath.FilePath}: a replacement meta " +
+                                 "applies only with its PNG beside it.", "");
+            }
+            else if (animationGroup.HasAnimation)
                 InstallAnimationMeta(mod, animationGroup, reportStatus);
 
             if (animationGroup.HasShape)
@@ -50,43 +64,51 @@ public class TOMLInstaller(
         // If the mod's file already has an id, honour it and register it for
         // related files (poly_) to reference.  Otherwise use the ID assigned by
         // ImageInstaller, or generate one now (animation with no PNG strip).
+        string id;
+        var namesItsId = false;
         if (meta.TryGetValue("id", out var existingIdObj) &&
             existingIdObj is string existingId &&
             !string.IsNullOrEmpty(existingId))
         {
             if (!FileNameUIDMapping.ContainsKey(group.BaseName))
                 FileNameUIDMapping[group.BaseName] = existingId;
+            id = existingId;
+            namesItsId = true;
         }
         else
         {
-            // A meta that names neither id and lands on a sprite the archive
-            // already holds keeps that sprite's id, because other sprites link to
-            // it by id. The sprite at this path decides, not another sprite that
-            // shares its name. A replace_id was resolved by ImageInstaller.
-            var namesReplaceId = meta.TryGetValue("replace_id", out var replaceId) &&
-                                 replaceId is string replaceText && replaceText.Length > 0;
-            var id = namesReplaceId ? null : ExistingMetaId(dest);
-            if (id is null && !FileNameUIDMapping.TryGetValue(group.BaseName, out id))
-                id = IDManager.GenerateUniqueId();
+            // A meta with neither id keeps the id of the meta at its path, not of a
+            // same-named sprite elsewhere, because other sprites link to it by id.
+            // A replace_id was resolved by ImageInstaller, or is the id itself without a PNG.
+            string? replaceText = meta.TryGetValue("replace_id", out var replaceId) &&
+                                  replaceId is string text && text.Length > 0 ? text : null;
+            var resolved = replaceText is null ? ExistingMetaId(dest) : null;
+            if (resolved is null && !FileNameUIDMapping.TryGetValue(group.BaseName, out resolved))
+                resolved = replaceText ?? IDManager.GenerateUniqueId();
+            id = resolved;
             FileNameUIDMapping[group.BaseName] = id;
             meta["id"] = id;
+            namesItsId = replaceText is not null;
         }
+
+        // A second meta on an id would take over that sprite's name and links
+        // in the game, so the mod's meta merges into the one holding the id.
+        var target = dest;
+        var intoOwner = false;
+        if (namesItsId && _metaOwners.OwnerOf(id) is { } owner && !SpriteMetaOwners.SamePath(owner, dest))
+        {
+            meta.Remove("replace_id");
+            target = owner;
+            intoOwner = true;
+        }
+
+        // A refused tag silences every link on the sprite, so the mod hears of it.
+        foreach (var message in SpriteTagWriter.RefusedTagFindings(target.Replace('\\', '/'), IncomingTags(toml)))
+            SpriteTagWriter.LogFinding(mod.GetId(), message);
 
         // Tags carry a sprite's links to other sprites, so a mod meta's tags
         // merge into the tags already there by kind instead of replacing them.
-        if (modifier.Exists(dest) && AssetProperties(toml) is { } incoming &&
-            incoming.TryGetValue("tags", out var incomingTags) && incomingTags is TomlArray incomingArray)
-        {
-            var existingMeta = TomlSerializer.Deserialize<TomlTable>(modifier.Read(dest));
-            var existingTags = AssetProperties(existingMeta) is { } existing &&
-                               existing.TryGetValue("tags", out var tagsValue) && tagsValue is TomlArray existingArray
-                ? existingArray.OfType<string>().ToList()
-                : [];
-            var merged = SpriteTagMerge.Merge(existingTags, incomingArray.OfType<string>().ToList())!;
-            var array = new TomlArray();
-            foreach (var tag in merged) array.Add(tag);
-            incoming["tags"] = array;
-        }
+        MergeIncomingTags(toml, target);
 
         // The installed meta names the atlas the frames actually landed in:
         // retired categories fold to Default exactly as the packer folds them.
@@ -96,9 +118,43 @@ public class TOMLInstaller(
             ap["atlas"] = Atlas.CanonicalType(atlasName)!;
         }
 
-        MergeOrWriteToml(toml, dest);
-        reportStatus($"Installed animation meta: {group.AnimationMetaRelPath.FilePath}", "");
+        MergeOrWriteToml(toml, target);
+        _metaOwners.Record(id, target);
+        reportStatus(intoOwner
+            ? $"Merged animation meta {group.AnimationMetaRelPath.FilePath} into {target}, which holds id {id}"
+            : $"Installed animation meta: {group.AnimationMetaRelPath.FilePath}", "");
     }
+
+    private static IEnumerable<string> IncomingTags(TomlTable toml)
+    {
+        if (AssetProperties(toml) is not { } props || !props.TryGetValue("tags", out var value)) return [];
+        return value switch
+        {
+            TomlArray array => array.OfType<string>(),
+            string single => [single],
+            _ => [],
+        };
+    }
+
+    private void MergeIncomingTags(TomlTable toml, string target)
+    {
+        if (!modifier.Exists(target) || AssetProperties(toml) is not { } incoming ||
+            !incoming.TryGetValue("tags", out var incomingTags) || incomingTags is not TomlArray incomingArray)
+            return;
+
+        var existingMeta = TomlSerializer.Deserialize<TomlTable>(modifier.Read(target));
+        var existingTags = AssetProperties(existingMeta) is { } existing &&
+                           existing.TryGetValue("tags", out var tagsValue) && tagsValue is TomlArray existingArray
+            ? existingArray.OfType<string>().ToList()
+            : [];
+        var merged = SpriteTagMerge.Merge(existingTags, incomingArray.OfType<string>().ToList())!;
+        var array = new TomlArray();
+        foreach (var tag in merged) array.Add(tag);
+        incoming["tags"] = array;
+    }
+
+    private static bool IsReplacementMeta(string relPath) =>
+        relPath.Replace('\\', '/').StartsWith(ReplacementFolder, StringComparison.OrdinalIgnoreCase);
 
     // Poly .meta.toml
 
@@ -158,8 +214,7 @@ public class TOMLInstaller(
     private static TomlTable? AssetProperties(TomlTable meta) =>
         meta.TryGetValue("asset_properties", out var value) && value is TomlTable table ? table : null;
 
-    // Returns the id of the meta already at a destination, or null when there
-    // is none or it carries no id.
+    // The id of the meta already at a destination, if any.
     private string? ExistingMetaId(string dest)
     {
         if (!modifier.Exists(dest)) return null;

@@ -7,8 +7,7 @@ namespace Garethp.ModsOfMistriaInstallerLib.Generator;
 [InformationGenerator(2)]
 public class JsonGenerator: IGenerator
 {
-    // The animation data files belong to AnimationDataGenerator, so they are
-    // not merged as JSON.
+    // AnimationDataGenerator reads the animation data files.
     private IEnumerable<string> GetFiles(IMod mod)
     {
         return mod.GetAllFiles(".json")

@@ -5,11 +5,8 @@ using Newtonsoft.Json.Linq;
 
 namespace Garethp.ModsOfMistriaInstallerLib.Generator;
 
-// A mod may ship any of four animation data files. They name the outline of an
-// item icon, the shadow of a sprite, the sprite drawn for each outfit slot and
-// the sprite drawn for each tool frame. The game reads these relationships from
-// the tags on each source sprite's meta file, so the generator turns each entry
-// into a sprite link, and the files themselves are not merged into the archive.
+// Turns a mod's animation data files (outlines, shadows, outfit parts, tools) into
+// sprite links, which are written as tags. The files themselves are not installed.
 [InformationGenerator(2)]
 public class AnimationDataGenerator : IGenerator
 {
@@ -29,7 +26,6 @@ public class AnimationDataGenerator : IGenerator
         ["data_files/animation/player_tools.json"] = DataFile.Tools,
     };
 
-    // Tells whether a path relative to the mod names one of the animation data files.
     internal static bool IsAnimationDataFile(string relativePath) =>
         DataFiles.ContainsKey(relativePath.Replace('\\', '/'));
 
@@ -46,7 +42,6 @@ public class AnimationDataGenerator : IGenerator
             }
             catch (Exception)
             {
-                // Validate reports a file that does not parse.
                 continue;
             }
 
@@ -81,9 +76,7 @@ public class AnimationDataGenerator : IGenerator
         return validation;
     }
 
-    // Turns one file's entries into links. The tool part order differs between
-    // the file and the link, because the file nests the animation above the
-    // attachment and the link takes the attachment first.
+    // The tools file nests the animation above the attachment, and a tool link takes the attachment first.
     private static void Read(DataFile kind, JObject root, List<SpriteLink> links, Action<string> report)
     {
         switch (kind)
@@ -114,7 +107,6 @@ public class AnimationDataGenerator : IGenerator
         }
     }
 
-    // Yields each entry whose value is an object and reports every other entry.
     private static IEnumerable<(string Name, JObject Value)> Objects(JObject parent, string holds,
         Action<string> report)
     {
@@ -127,9 +119,7 @@ public class AnimationDataGenerator : IGenerator
         }
     }
 
-    // Yields each entry whose value names a sprite and reports every entry
-    // whose value is not a string. An empty name is a placeholder, and it is
-    // passed over without a report.
+    // An empty sprite name is a placeholder and is skipped without a warning.
     private static IEnumerable<(string Name, string Sprite)> SpriteNames(JObject parent, Action<string> report)
     {
         foreach (var property in parent.Properties())
@@ -145,9 +135,7 @@ public class AnimationDataGenerator : IGenerator
         }
     }
 
-    // Lists the animation data files the mod ships, each with the path the mod
-    // reads it by. It looks at every file the mod has, because the extension
-    // is matched without regard to case as well.
+    // Every file is checked, because the extension matches in any case.
     private static IEnumerable<(string File, DataFile Kind)> GetFiles(IMod mod)
     {
         foreach (var path in mod.GetAllFiles(""))
@@ -158,8 +146,7 @@ public class AnimationDataGenerator : IGenerator
         }
     }
 
-    // Strips the mod's base path and keeps the path's own separators, so the
-    // file is read by the name the mod listed it under.
+    // Keeps the mod's own separators so the file reads back by its listed name.
     private static string RelativePath(IMod mod, string path)
     {
         var normalizedBase = mod.GetBasePath().Replace('\\', '/').TrimEnd('/') + '/';

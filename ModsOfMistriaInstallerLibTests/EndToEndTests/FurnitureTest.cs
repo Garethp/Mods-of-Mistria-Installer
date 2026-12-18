@@ -11,10 +11,7 @@ using Tomlyn.Model;
 
 namespace ModsOfMistriaInstallerLibTests.EndToEndTests;
 
-// Furniture installs through the whole installer over a synthetic store. The
-// game reads an outline or a shadow from a tag on the source sprite's meta,
-// whose value is the target sprite's id, so these cases read the installed
-// metas and pin that every link lands as such a tag.
+// Each furniture link lands as an id tag on its source sprite's installed meta.
 [TestFixture]
 public class FurnitureTest
 {
@@ -30,8 +27,7 @@ public class FurnitureTest
         var configDir = Path.Combine(_fom, "config");
         Directory.CreateDirectory(configDir);
 
-        // The archive holds the synthetic engine and the empty locations table
-        // that the location pre-pass reads on every install.
+        // Every install reads the synthetic engine and the locations table.
         using (var archive = ZipFile.Open(Path.Combine(_fom, "assets.zip"), ZipArchiveMode.Create))
         {
             WriteEntry(archive, "gml/objects/Game.gml", SyntheticLayer.PristineGame);

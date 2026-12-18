@@ -9,12 +9,11 @@ using Tomlyn.Model;
 
 namespace Garethp.ModsOfMistriaInstallerLib.Installer;
 
-// Processes momi/outfit/*.toml compact definitions and produces the data-layer
-// content that ImageInstaller and TOMLInstaller cannot reach through virtual
-// files. Each outfit gets one [id] entry in fiddle/player_assets.toml, an
-// outline link from its item icon to the icon's outline sprite, and an outfit
-// link from each of its player sprites to the outfit and slot the sprite is
-// drawn for.
+// Processes momi/outfit/*.toml compact definitions and generates the data-layer
+// content that ImageInstaller/TOMLInstaller can't reach through virtual files:
+//   fiddle/player_assets.toml  one [id] entry per outfit
+// Sprite links, icon to outline and each part to its outfit and slot, are written
+// as tags after every mod.
 public class OutfitInstaller(
     Dictionary<string, string> fileNameUidMapping,
     IFileModifier _fileModifier)
@@ -79,9 +78,7 @@ public class OutfitInstaller(
     {
         if (OutfitGenerator.IsComplexSlot(def.UiSlot))
         {
-            // A complex slot (beard, eyes, face_gear, facial_hair or hair) links
-            // its merged icon to its outline, which is the merged outline unless
-            // the outfit names one.
+            // A complex slot links its merged icon to the merged outline unless the outfit names one.
             var mergedSprite  = $"spr_ui_item_wearable_{def.Id}_merged";
             var outlineSprite = def.OutlineSprite ?? $"spr_ui_item_wearable_{def.Id}_merged_outline";
             generatedInformation.SpriteLinks.Add(SpriteLink.Outline(mergedSprite, outlineSprite));
@@ -100,7 +97,6 @@ public class OutfitInstaller(
         var parts = OutfitGenerator.GetParts(def.UiSlot);
         if (parts != null)
         {
-            // A multi-part slot links each part the mod ships, with the part as its slot.
             var folder = OutfitGenerator.GetPlayerFolder(def.UiSlot);
             foreach (var part in parts)
             {

@@ -11,9 +11,7 @@ using Tomlyn.Model;
 
 namespace ModsOfMistriaInstallerLibTests.EndToEndTests;
 
-// A mod's animation data files install through the whole installer over a
-// synthetic store. Each entry lands as a tag on its source sprite's meta, and
-// these cases read the installed metas to pin that.
+// Each animation data entry lands as a tag on its source sprite's installed meta.
 [TestFixture]
 public class AnimationDataTest
 {
@@ -38,8 +36,7 @@ public class AnimationDataTest
         var configDir = Path.Combine(_fom, "config");
         Directory.CreateDirectory(configDir);
 
-        // The archive holds the synthetic engine and the empty locations table
-        // that the location pre-pass reads on every install.
+        // Every install reads the synthetic engine and the locations table.
         using (var archive = ZipFile.Open(Path.Combine(_fom, "assets.zip"), ZipArchiveMode.Create))
         {
             WriteEntry(archive, "gml/objects/Game.gml", SyntheticLayer.PristineGame);
@@ -156,7 +153,6 @@ public class AnimationDataTest
         Assert.That(result.Installed, Has.Count.EqualTo(mods.Length));
     }
 
-    // Adds a single frame sprite with its meta, as a mod ships one.
     private static void AddSprite(Dictionary<string, object> files, string folder, string name)
     {
         files[$"{folder}/{name}.png"] = FixtureHandler.ReadAllBytes("OutfitMod/ui.png");

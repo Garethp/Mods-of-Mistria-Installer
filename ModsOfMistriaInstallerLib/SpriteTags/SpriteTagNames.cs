@@ -1,10 +1,7 @@
 namespace Garethp.ModsOfMistriaInstallerLib.SpriteTags;
 
-// The names the game accepts inside outfit and tool tags. The game checks a
-// tag when it loads, and a tag with a name it does not know costs the sprite
-// every link it carries, so MOMI refuses such a link before writing it.
-//
-// Each list keeps the game's own order.
+// The names the game accepts in outfit and tool tags, in the game's order. A tag
+// with a name the game does not know costs the sprite every link, so it is refused.
 public static class SpriteTagNames
 {
     public static readonly IReadOnlyList<string> Slots =
@@ -33,8 +30,7 @@ public static class SpriteTagNames
         "ride_run", "ride_jump", "faint",
     ];
 
-    // The game's direction list also names west, but a tool tag refuses it.
-    // The game draws a west facing tool by mirroring the east one.
+    // A tool tag refuses west, and the game mirrors east instead.
     public static readonly IReadOnlyList<string> Directions = ["east", "north", "south"];
 
     private static readonly HashSet<string> SlotSet = new(Slots, StringComparer.Ordinal);
@@ -42,7 +38,6 @@ public static class SpriteTagNames
     private static readonly HashSet<string> AnimationSet = new(Animations, StringComparer.Ordinal);
     private static readonly HashSet<string> DirectionSet = new(Directions, StringComparer.Ordinal);
 
-    // Returns why the game would refuse this link, or null when it would accept it.
     public static string? Problem(SpriteLink link)
     {
         if (string.IsNullOrWhiteSpace(link.Source))
@@ -57,8 +52,7 @@ public static class SpriteTagNames
         };
     }
 
-    // Returns why the game would refuse a tag already on a sprite, or null
-    // when it would accept it. The game passes over a tag with no "=".
+    // The game passes over a tag with no "=".
     public static string? TagProblem(string tag)
     {
         var equals = tag.IndexOf('=');
@@ -92,8 +86,7 @@ public static class SpriteTagNames
         return DirectionSet.Contains(parts[3]) ? null : $"the game knows no direction '{parts[3]}'";
     }
 
-    // An outfit or tool name is the mod's own, so only the characters that
-    // would change how the game splits the tag are refused.
+    // A mod's own names only lose the characters that would split the tag.
     private static string? NameProblem(string what, string name)
     {
         if (string.IsNullOrWhiteSpace(name)) return $"it names no {what}";

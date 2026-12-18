@@ -20,9 +20,7 @@ public abstract class Installer
         Action<string, string> reportStatus
     );
 
-    // The archive path of a file is the same as its path inside the mod, because
-    // a mod's folders mirror the archive's. This returns that path with the
-    // platform's directory separator.
+    // A mod's folders mirror the archive's, so its path is the archive path.
     protected string DestinationPath(string relPath) =>
         relPath.Replace('/', Path.DirectorySeparatorChar);
 }
