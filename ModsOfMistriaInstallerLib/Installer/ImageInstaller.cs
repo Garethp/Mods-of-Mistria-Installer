@@ -210,6 +210,14 @@ public class ImageInstaller(
                 continue;
             }
 
+            // The game draws a manual-load sprite from its own PNG at boot, before any atlas exists,
+            // so that PNG is replaced along with the atlas frames.
+            if (gameMeta.Asset.Tags?.Any(tag => string.Equals(tag, "manual-load", StringComparison.OrdinalIgnoreCase)) == true)
+            {
+                fileModifier.Write(gameMetaPath[..^".meta.toml".Length] + ".png", pngBytes);
+                reportStatus($"Also replaced the standalone PNG of {spriteName} (manual-load)", "");
+            }
+
             using var pngStream = new MemoryStream(pngBytes);
             var id = atlasUtils.AddStrip(
                 gameMeta.Asset.Atlas!, 

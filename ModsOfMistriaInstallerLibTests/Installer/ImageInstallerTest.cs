@@ -112,6 +112,45 @@ public class ImageInstallerTest
         }));
     }
 
+    // The game draws a manual-load sprite from its own PNG at boot, before any atlas exists.
+    [Test]
+    public void ShouldAlsoWriteTheStandalonePngForAManualLoadSprite()
+    {
+        var pngBytes = MakePng(8, 8);
+        var (modifier, statuses) = InstallReplacement(pngBytes, """
+            [meta_properties]
+            id = "19f4c499cafbf498"
+            asset_kind = "Animation"
+
+            [asset_properties]
+            frame_size = [8, 8]
+            atlas = "UI"
+            tags = ["manual-load"]
+            """);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(modifier.GetBinaryFile(GamePngPath), Is.EqualTo(pngBytes));
+            Assert.That(statuses, Has.Some.Contains("manual-load"));
+        });
+    }
+
+    [Test]
+    public void ShouldNotWriteTheStandalonePngForAnOrdinaryAtlasSprite()
+    {
+        var (modifier, _) = InstallReplacement(MakePng(8, 8), """
+            [meta_properties]
+            id = "19f4c499cafbf498"
+            asset_kind = "Animation"
+
+            [asset_properties]
+            frame_size = [8, 8]
+            atlas = "UI"
+            """);
+
+        Assert.That(modifier.HasBinaryFile(GamePngPath), Is.False);
+    }
+
     // Installs one images/replace/ mod against a game tree holding a single sprite.
     // A mod meta, when given, sits next to the replacement PNG.
     private static (MockFileModifier, List<string>) InstallReplacement(byte[] pngBytes, string gameMeta,
