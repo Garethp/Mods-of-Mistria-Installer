@@ -9,18 +9,11 @@ using Toml = Garethp.ModsOfMistriaInstallerLib.Utils.Toml;
 
 namespace Garethp.ModsOfMistriaInstallerLib.Installer;
 
-// Turns a mod's furniture content into game data. Each section of a
-// momi/furniture/*.toml definition becomes an item in
-// fiddle/items/furniture/<file>.toml and an object prototype in
-// fiddle/object_prototypes/furniture.toml. The compact layout merges the
-// tables under momi/furniture/items into fiddle/items/furniture/<file>.toml
-// and the tables under momi/furniture/objects into
-// fiddle/object_prototypes/furniture.toml.
-//
-// Links between sprites go into the GeneratedInformation, and the install
-// writes them as tags on the source sprites' metas once every mod has placed
-// its sprites. An item icon links to its outline sprite, and a definition
-// whose mask image is present links its mask sprite to its shadow sprite.
+// Processes momi/furniture/*.toml compact definitions and generates the data-layer
+// content that virtual meta.toml files can't cover:
+//   fiddle/items/furniture/<set>.toml        item definitions
+//   fiddle/object_prototypes/furniture.toml  object prototype entries
+// Sprite links, icon to outline and mask to shadow, are written as tags after every mod.
 public class FurnitureInstaller(
     Dictionary<string, string> fileNameUidMapping,
     IFileModifier fileModifier)
@@ -145,14 +138,12 @@ public class FurnitureInstaller(
     }
 
 
-    // Links an item icon to the sprite the game draws as its outline.
     private static void RegisterOutline(
         GeneratedInformation generatedInformation, string iconSprite, string outlineSprite)
     {
         generatedInformation.SpriteLinks.Add(SpriteLink.Outline(iconSprite, outlineSprite));
     }
 
-    // Links a sprite to the sprite the game draws as its shadow.
     private static void RegisterShadow(
         GeneratedInformation generatedInformation, string sprite, string shadowSprite)
     {

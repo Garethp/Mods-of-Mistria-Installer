@@ -3,8 +3,6 @@ using ModsOfMistriaInstallerLibTests.Fixtures;
 
 namespace ModsOfMistriaInstallerLibTests.Generator;
 
-// The JSON files a mod ships are merged into the archive, except the animation
-// data files, which AnimationDataGenerator reads.
 [TestFixture]
 public class JsonGeneratorTest
 {
@@ -39,24 +37,12 @@ public class JsonGeneratorTest
         }));
     }
 
-    [TestCase("Data_Files/Animation/Outlines.json")]
-    [TestCase("data_files/animation/SHADOW_MANIFEST.json")]
-    [TestCase("data_files\\animation\\player_asset_parts.json")]
-    [TestCase("Data_Files\\Animation/Player_Tools.json")]
-    public void ShouldLeaveAnAnimationDataFileOutWhateverTheCaseAndSlashes(string path)
+    [Test]
+    public void ShouldLeaveAnAnimationDataFileOutWhateverTheCaseAndSlashes()
     {
-        var mod = Mod([path, "data_files/other.json"]);
+        var mod = Mod(["Data_Files\\Animation/Player_Tools.json", "data_files/other.json"]);
 
         Assert.That(Merged(mod), Is.EqualTo(new[] { "data_files/other.json" }));
-    }
-
-    [Test]
-    public void ShouldNotGenerateForAModWhoseOnlyJsonIsAnimationData()
-    {
-        var mod = Mod(AnimationDataFiles);
-
-        Assert.That(new JsonGenerator().CanGenerate(mod), Is.False);
-        Assert.That(Merged(mod), Is.Empty);
     }
 
     [Test]

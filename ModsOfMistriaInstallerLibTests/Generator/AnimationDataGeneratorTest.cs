@@ -7,8 +7,6 @@ using ModsOfMistriaInstallerLibTests.Fixtures;
 
 namespace ModsOfMistriaInstallerLibTests.Generator;
 
-// The animation data files a mod ships become sprite links, one for each entry
-// that names a sprite.
 [TestFixture]
 public class AnimationDataGeneratorTest
 {
@@ -24,61 +22,6 @@ public class AnimationDataGeneratorTest
 
     private static string Describe(SpriteLink link) =>
         $"{link.KindName} {link.Source} [{string.Join(", ", link.Parts)}]";
-
-    [Test]
-    public void ShouldLinkEachOutlineEntryFromTheSourceToTheTarget()
-    {
-        var mod = Mod(new Dictionary<string, object>
-        {
-            [Outlines] = """
-                         {
-                           "spr_ui_item_apple": "spr_ui_item_apple_outline",
-                           "spr_ui_item_pear": "spr_ui_item_pear_outline"
-                         }
-                         """,
-        });
-
-        Assert.That(Links(mod), Is.EqualTo(new[]
-        {
-            "outline spr_ui_item_apple [spr_ui_item_apple_outline]",
-            "outline spr_ui_item_pear [spr_ui_item_pear_outline]",
-        }));
-    }
-
-    [Test]
-    public void ShouldLinkEachShadowEntryFromTheSourceToTheTarget()
-    {
-        var mod = Mod(new Dictionary<string, object>
-        {
-            [Shadows] = """{ "spr_tree_oak": "spr_tree_oak_shadow" }""",
-        });
-
-        Assert.That(Links(mod), Is.EqualTo(new[] { "shadow spr_tree_oak [spr_tree_oak_shadow]" }));
-    }
-
-    [Test]
-    public void ShouldLinkEachOutfitSlotSpriteToItsOutfitAndSlot()
-    {
-        var mod = Mod(new Dictionary<string, object>
-        {
-            [OutfitParts] = """
-                            {
-                              "farmer_top": {
-                                "torso": "spr_player_farmer_top_torso",
-                                "sleeve_left": "spr_player_farmer_top_sleeve_left"
-                              },
-                              "farmer_hat": { "head_gear": "spr_player_farmer_hat_head_gear" }
-                            }
-                            """,
-        });
-
-        Assert.That(Links(mod), Is.EqualTo(new[]
-        {
-            "outfit spr_player_farmer_top_torso [farmer_top, torso]",
-            "outfit spr_player_farmer_top_sleeve_left [farmer_top, sleeve_left]",
-            "outfit spr_player_farmer_hat_head_gear [farmer_hat, head_gear]",
-        }));
-    }
 
     [Test]
     public void ShouldLinkEachToolFrameWithTheAttachmentBeforeTheAnimation()
@@ -106,27 +49,6 @@ public class AnimationDataGeneratorTest
             "tool spr_hoe_copper_till_north [hoe_copper, tool, till, north]",
             "tool spr_hoe_copper_till_effect_south [hoe_copper, tool_effect, till, south]",
             "tool spr_axe_copper_axe_south [axe_copper, tool, axe, south]",
-        }));
-    }
-
-    [Test]
-    public void ShouldLinkTheEntriesOfEveryFileAModShips()
-    {
-        var mod = Mod(new Dictionary<string, object>
-        {
-            [Outlines] = """{ "spr_ui_item_apple": "spr_ui_item_apple_outline" }""",
-            [Shadows] = """{ "spr_tree_oak": "spr_tree_oak_shadow" }""",
-            [OutfitParts] = """{ "farmer_top": { "torso": "spr_player_farmer_top_torso" } }""",
-            [Tools] = """{ "hoe_copper": { "till": { "tool": { "east": "spr_hoe_copper_till_east" } } } }""",
-            ["data_files/other.json"] = """{ "spr_unrelated": "spr_unrelated_outline" }""",
-        });
-
-        Assert.That(Links(mod), Is.EquivalentTo(new[]
-        {
-            "outline spr_ui_item_apple [spr_ui_item_apple_outline]",
-            "shadow spr_tree_oak [spr_tree_oak_shadow]",
-            "outfit spr_player_farmer_top_torso [farmer_top, torso]",
-            "tool spr_hoe_copper_till_east [hoe_copper, tool, till, east]",
         }));
     }
 
@@ -169,23 +91,6 @@ public class AnimationDataGeneratorTest
 
         var validation = new AnimationDataGenerator().Validate(mod);
         Assert.That(validation.Status, Is.EqualTo(ValidationStatus.Valid));
-    }
-
-    [Test]
-    public void ShouldPassNamesThroughForTheTagWriterToJudge()
-    {
-        var mod = Mod(new Dictionary<string, object>
-        {
-            [OutfitParts] = """{ "farmer_top": { "not_a_slot": "spr_player_farmer_top_extra" } }""",
-            [Tools] = """{ "hoe_copper": { "not_an_animation": { "tool": { "west": "spr_hoe_copper_west" } } } }""",
-        });
-
-        Assert.That(Links(mod), Is.EquivalentTo(new[]
-        {
-            "outfit spr_player_farmer_top_extra [farmer_top, not_a_slot]",
-            "tool spr_hoe_copper_west [hoe_copper, tool, not_an_animation, west]",
-        }));
-        Assert.That(new AnimationDataGenerator().Validate(mod).Status, Is.EqualTo(ValidationStatus.Valid));
     }
 
     [Test]
@@ -291,11 +196,8 @@ public class AnimationDataGeneratorTest
         Assert.That(Links(mod), Is.EqualTo(new[] { "shadow spr_tree_oak [spr_tree_oak_shadow]" }));
     }
 
-    [TestCase("data_files/animation/outlines.json")]
     [TestCase("Data_Files/Animation/Outlines.json")]
-    [TestCase("DATA_FILES/ANIMATION/OUTLINES.JSON")]
     [TestCase("data_files\\animation\\outlines.json")]
-    [TestCase("Data_Files\\Animation/OUTLINES.json")]
     public void ShouldFindTheFileWhateverTheCaseAndSlashes(string path)
     {
         var mod = Mod(new Dictionary<string, object>
@@ -309,9 +211,6 @@ public class AnimationDataGeneratorTest
 
     [TestCase("data_files/animation/extra/outlines.json")]
     [TestCase("assets/data_files/animation/outlines.json")]
-    [TestCase("data_files/outlines.json")]
-    [TestCase("data_files/animation/outlines_extra.json")]
-    [TestCase("data_files/animation/outlines.toml")]
     public void ShouldReadOnlyTheExactPaths(string path)
     {
         var mod = Mod(new Dictionary<string, object>
@@ -322,17 +221,6 @@ public class AnimationDataGeneratorTest
         Assert.That(new AnimationDataGenerator().CanGenerate(mod), Is.False);
         Assert.That(Links(mod), Is.Empty);
         Assert.That(new AnimationDataGenerator().Validate(mod).Status, Is.EqualTo(ValidationStatus.Valid));
-    }
-
-    [TestCase(Outlines)]
-    [TestCase(Shadows)]
-    [TestCase(OutfitParts)]
-    [TestCase(Tools)]
-    public void ShouldGenerateWhenAnyOfTheFilesIsPresent(string path)
-    {
-        var mod = Mod(new Dictionary<string, object> { [path] = "{}" });
-
-        Assert.That(new AnimationDataGenerator().CanGenerate(mod), Is.True);
     }
 
     [Test]

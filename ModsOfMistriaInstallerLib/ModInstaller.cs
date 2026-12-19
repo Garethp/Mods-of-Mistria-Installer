@@ -220,6 +220,7 @@ public class ModInstaller
 
         IDManager.CollectUsedIds(atlasUtils.GetAtlases(), _fileModifier);
         var spriteLinks = new List<SpriteLinkEntry>();
+        var metaOwners = new SpriteMetaOwners(_fileModifier);
 
         // Location pre-pass: merges all mod locations and patches TMX destination_ids
         // before the per-mod loop so that positional LocationIds are globally consistent.
@@ -235,7 +236,7 @@ public class ModInstaller
                 .Where(r => r.ModId == mod.GetId())
                 .ToList();
             RunInstallers(mod, fileNameUIDMapping, atlasUtils, reportStatus, phase, modRegistrations,
-                spriteLinks);
+                spriteLinks, metaOwners);
 
             modTimer.Stop();
             reportStatus($"Finished {mod.GetName()}", modTimer.Elapsed.ToString());
@@ -478,7 +479,8 @@ public class ModInstaller
         Action<string, string> reportStatus,
         Action<string, string> reportPhase,
         IReadOnlyList<ExtensionRegistration> registrations,
-        List<SpriteLinkEntry> spriteLinks)
+        List<SpriteLinkEntry> spriteLinks,
+        SpriteMetaOwners metaOwners)
     {
         var generatedInformation = new GeneratedInformation();
         var modName = mod.GetName();
@@ -512,7 +514,7 @@ public class ModInstaller
 
         // 2. Install TOML files (uses IDs populated above)
         reportPhase(modName, "Installing TOML");
-        new TOMLInstaller(fileNameUIDMapping, _fileModifier)
+        new TOMLInstaller(fileNameUIDMapping, _fileModifier, metaOwners)
             .Install(effectiveMod, generatedInformation, reportStatus);
 
         // 3. Install JSON files
@@ -554,7 +556,7 @@ public class ModInstaller
     {
         var report = new SpriteTagWriter(_fileModifier).Write(spriteLinks);
         foreach (var (owner, message) in report.Findings)
-            Logger.Log($"  ! sprite tags, mod '{owner}': {message}");
+            SpriteTagWriter.LogFinding(owner, message);
 
         if (spriteLinks.Count > 0)
             reportStatus($"Wrote {report.TagsWritten} sprite tag(s) on {report.SpritesWritten} sprite(s)", "");

@@ -96,22 +96,25 @@ public class AtlasUtilities
     // (e.g. "abc123" removes "abc123", "abc123::0", "abc123::1" …).
     // Entries that share a pixel region with other IDs are pruned rather than removed.
     // Must be called before AddStrip so open states don't re-introduce the old entries.
-    public void RemoveById(string baseId)
+    // Returns whether any entry was removed.
+    public bool RemoveById(string baseId)
     {
         // Strip any ::N suffix the caller may have included
         var prefix = baseId.Contains("::") ? baseId[..baseId.IndexOf("::", StringComparison.Ordinal)] : baseId;
+        var removed = false;
 
         foreach (var atlas in _stateManager.GetAtlases())
         {
             var state = _stateManager.GetAtlas(atlas.PngPath);
             if (state is null) continue;
             var data = state.Data;
-            
+
             bool modified = false;
             var cleared = new List<Rectangle>();
             PruneAnimations(data.Asset.Animations, prefix, ref modified, cleared);
 
             if (!modified) continue;
+            removed = true;
 
             // Sanitise the freed pixel regions in the atlas image so later packs
             // can't reveal the removed art through their transparent areas.
@@ -121,6 +124,8 @@ public class AtlasUtilities
             foreach (var region in cleared)
                 ClearRegion(image, region);
         }
+
+        return removed;
     }
 
     // For LUT Merging so that I can get the current LUT in the atlas (and then merge it, which is not done in this method).

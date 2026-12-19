@@ -4,8 +4,7 @@ using Tomlyn.Model;
 
 namespace Garethp.ModsOfMistriaInstallerLib.SpriteTags;
 
-// Records what a tag write did. A finding is a link that was not written, or a
-// tag that silences a sprite's links, reported on the mod it concerns.
+// Records what a tag write did. Each finding names the mod it concerns.
 public sealed class SpriteTagReport
 {
     public List<(string Owner, string Message)> Findings { get; } = [];
@@ -15,25 +14,16 @@ public sealed class SpriteTagReport
 
     public int SpritesWritten { get; set; }
 
-    // Describes each outfit or tool tag taken off one sprite because a link
-    // gave it to another.
+    // Each outfit or tool tag taken off one sprite because a link gave it to another.
     public List<string> Moves { get; } = [];
 }
 
-// Writes sprite links as tags on the source sprites' meta files. It runs once,
-// after every mod has placed its sprites, because a link may point at a
-// sprite another mod adds and every target's id has to be in the archive.
-//
-// A link that cannot be written is skipped with a finding on its mod, and
-// the install goes on. The game ignores a link it cannot use, but a tag it
-// cannot read costs the sprite every link it carries, so no unchecked tag is
-// written.
-//
-// An outfit slot or a tool frame belongs to one sprite. When two sprites carry
-// the same outfit or tool tag the game silently keeps the one with the
-// smaller id, which for a mod sprite's generated id is chance. So writing such
-// a tag takes it off every other sprite that carries it, and the link written
-// last wins.
+// Writes sprite links as tags on the source sprites' metas once every mod has
+// placed its sprites, since a target may be another mod's sprite. A link that
+// cannot be written is skipped with a finding, because one tag the game cannot
+// read costs the sprite every link. When two sprites carry the same outfit or
+// tool tag the game keeps the smaller id, so writing such a tag takes it off
+// every other sprite and the last link wins.
 public sealed class SpriteTagWriter(IFileModifier files)
 {
     private const string MetaSuffix = ".meta.toml";
@@ -146,16 +136,10 @@ public sealed class SpriteTagWriter(IFileModifier files)
         {
             var edit = edits[path];
 
-            // A tag the mod's own meta brought along is not MOMI's to remove,
-            // but it silences every link on the sprite, so its owners hear of it.
-            foreach (var tag in edit.Tags)
-            {
-                if (SpriteTagNames.TagProblem(tag) is not { } problem) continue;
+            // A refused tag a mod brought is reported, not removed.
+            foreach (var message in RefusedTagFindings(path, edit.Tags))
                 foreach (var owner in edit.Owners)
-                    report.Findings.Add((owner,
-                        $"the sprite at '{path}' carries the tag '{tag}', which the game refuses "
-                        + $"({problem}), and while it is there the game ignores every link on that sprite"));
-            }
+                    report.Findings.Add((owner, message));
 
             if (!edit.Changed) continue;
 
@@ -168,9 +152,21 @@ public sealed class SpriteTagWriter(IFileModifier files)
         return report;
     }
 
-    // Maps each sprite name to its meta file. A name found in several places
-    // resolves to the one under animations/, which is where the game looks a
-    // sprite up by name, and otherwise to the first path in order.
+    // One finding for each tag the game would refuse.
+    public static IEnumerable<string> RefusedTagFindings(string metaPath, IEnumerable<string> tags)
+    {
+        foreach (var tag in tags)
+        {
+            if (SpriteTagNames.TagProblem(tag) is not { } problem) continue;
+            yield return $"the sprite at '{metaPath}' carries the tag '{tag}', which the game refuses "
+                         + $"({problem}), and while it is there the game ignores every link on that sprite";
+        }
+    }
+
+    public static void LogFinding(string modId, string message) =>
+        Logger.Log($"  ! sprite tags, mod '{modId}': {message}");
+
+    // Maps each sprite name to its meta, preferring the one under animations/.
     private (Dictionary<string, string> Index, List<string> SpritePaths) IndexSpriteMetas()
     {
         var index = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -192,9 +188,7 @@ public sealed class SpriteTagWriter(IFileModifier files)
         return (index, spritePaths);
     }
 
-    // Maps each outfit and tool tag in the archive to the sprite metas that
-    // carry it. It reads every sprite meta once, and only when a link of
-    // either kind is being written.
+    // Maps each outfit and tool tag to the sprite metas carrying it.
     private Dictionary<string, HashSet<string>> IndexKeyHolders(List<string> spritePaths)
     {
         var holders = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
@@ -229,7 +223,6 @@ public sealed class SpriteTagWriter(IFileModifier files)
     private static readonly System.Text.RegularExpressions.Regex KeyTag =
         new("([\"'])((?:outfit|tool)=[^\"']*)\\1", System.Text.RegularExpressions.RegexOptions.Compiled);
 
-    // Finds a sprite's meta by name.
     private LoadedMeta Resolve(Dictionary<string, string> index, Dictionary<string, LoadedMeta> loaded,
         string sprite)
     {
@@ -238,10 +231,7 @@ public sealed class SpriteTagWriter(IFileModifier files)
             : new LoadedMeta(null, null, $"no sprite '{sprite}' is in the archive");
     }
 
-    // Reads a meta once, so a sprite that is both a source and a target is
-    // read in one state. A meta that names no asset kind is taken as an
-    // animation, because a mod's own meta may leave the kind out and the
-    // sprite installs all the same.
+    // A meta with no asset_kind counts as an animation, since mod metas often omit it.
     private LoadedMeta Load(Dictionary<string, LoadedMeta> loaded, string path, string sprite)
     {
         if (loaded.TryGetValue(path, out var cached)) return cached;
@@ -276,16 +266,13 @@ public sealed class SpriteTagWriter(IFileModifier files)
             ? text
             : null;
 
-    // A sprite's meta as read, or the reason it cannot carry or be the target
-    // of a link.
     private sealed record LoadedMeta(string? Path, TomlTable? Meta, string? Problem);
 
     private sealed class SpriteEdit
     {
         private readonly HashSet<string> _original;
 
-        // Entries of the tags array that are not strings. The game's tags are
-        // strings, but a rewrite keeps whatever else a mod put there.
+        // Kept so a rewrite does not drop a mod's non-string tag entries.
         private readonly List<object> _otherEntries = [];
 
         public TomlTable Meta { get; }
@@ -316,8 +303,7 @@ public sealed class SpriteTagWriter(IFileModifier files)
             _original = new HashSet<string>(Tags, StringComparer.Ordinal);
         }
 
-        // A merge can replace an outline and later put the first one back, so
-        // the meta is rewritten only when its tags differ from what it held.
+        // An outline replaced and later restored leaves the meta unchanged.
         public bool Changed => !_original.SetEquals(Tags);
 
         public int NewTagCount => Tags.Count(tag => !_original.Contains(tag));

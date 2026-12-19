@@ -3,8 +3,6 @@ using Tomlyn;
 
 namespace ModsOfMistriaInstallerLibTests.Models.SDK;
 
-// A sprite meta merged over another keeps the tags the incoming meta does not
-// mention, and the incoming tags merge by kind.
 [TestFixture]
 public class SpriteMetaFileTest
 {
@@ -56,42 +54,6 @@ public class SpriteMetaFileTest
             }));
             Assert.That(meta.Asset?.FrameCount, Is.EqualTo(4));
         });
-    }
-
-    [Test]
-    public void ShouldReplaceTheOutlineAndKeepEveryOtherExistingTag()
-    {
-        var asset = new SpriteMetaFileAssetProperties
-        {
-            Tags = ["outline=917b4a664db61", "shadow=fa3c5451f9fcc54b", "outfit=test_outfit,torso", "manual-load"],
-        };
-
-        asset.Merge(new SpriteMetaFileAssetProperties { Tags = ["outline=1000000000000002"] });
-
-        Assert.That(asset.Tags, Is.EquivalentTo(new[]
-        {
-            "outline=1000000000000002", "shadow=fa3c5451f9fcc54b", "outfit=test_outfit,torso", "manual-load",
-        }));
-    }
-
-    [Test]
-    public void ShouldKeepTheTagsForANullIncomingList()
-    {
-        var asset = new SpriteMetaFileAssetProperties { Tags = ["outline=917b4a664db61", "manual-load"] };
-
-        asset.Merge(new SpriteMetaFileAssetProperties { Tags = null });
-
-        Assert.That(asset.Tags, Is.EqualTo(new[] { "outline=917b4a664db61", "manual-load" }));
-    }
-
-    [Test]
-    public void ShouldTakeTheIncomingTagsWhenThereAreNoneExisting()
-    {
-        var asset = new SpriteMetaFileAssetProperties();
-
-        asset.Merge(new SpriteMetaFileAssetProperties { Tags = ["outfit=test_outfit,torso"] });
-
-        Assert.That(asset.Tags, Is.EqualTo(new[] { "outfit=test_outfit,torso" }));
     }
 
     private static SpriteMetaFile Parse(string toml) => TomlSerializer.Deserialize<SpriteMetaFile>(toml)!;

@@ -102,8 +102,7 @@ public class SpriteMetaFileAssetProperties
         if (newProperties.Filter is not null) Filter = newProperties.Filter;
         if (newProperties.MipmapFilter is not null) MipmapFilter = newProperties.MipmapFilter;
         if (newProperties.Wrap is not null) Wrap = newProperties.Wrap;
-        // Tags carry the sprite's links to other sprites, so they merge by kind
-        // and a tag the new properties do not mention stays.
+        // Tags merge by kind, so the sprite's links survive a merge.
         Tags = SpriteTagMerge.Merge(Tags, newProperties.Tags);
 
         if (Offset is null)

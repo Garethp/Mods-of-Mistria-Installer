@@ -2,6 +2,7 @@ using Garethp.ModsOfMistriaInstallerLib.Collector;
 using Garethp.ModsOfMistriaInstallerLib.Models;
 using Garethp.ModsOfMistriaInstallerLib.Models.SDK;
 using Garethp.ModsOfMistriaInstallerLib.ModTypes;
+using Garethp.ModsOfMistriaInstallerLib.SpriteTags;
 using Garethp.ModsOfMistriaInstallerLib.Utils;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Formats.Png;
@@ -60,14 +61,15 @@ public class ImageInstaller(
                 else if (!string.IsNullOrEmpty(metaToml.Meta.Id) && !FileNameUIDMapping.ContainsKey(animationGroup.BaseName))
                 {
                     FileNameUIDMapping[animationGroup.BaseName] = metaToml.Meta.Id;
-                    IDManager.RegisterId(metaToml.Meta.Id);
+                    // An id with frames on the atlas belongs to a sprite being replaced, so its old
+                    // frames go. The generators register the ids they make, so registered is not enough.
+                    if (!IDManager.RegisterId(metaToml.Meta.Id) && atlasUtils.RemoveById(metaToml.Meta.Id))
+                        reportStatus($"Replacing {animationGroup.BaseName} under the id it names {metaToml.Meta.Id}", "");
                 }
             }
 
-            // A meta with neither id lands on a sprite the archive already holds,
-            // so it replaces that sprite under the sprite's own id, the way
-            // images/replace/ does. Other sprites link to a sprite by its id, so
-            // a new id would cut those links.
+            // A meta with neither id replaces the sprite at its path under that sprite's id,
+            // like images/replace/, because other sprites link to it by id.
             if (string.IsNullOrEmpty(metaToml.Meta?.ReplaceId) && string.IsNullOrEmpty(metaToml.Meta?.Id) &&
                 ExistingMetaId(animationGroup.AnimationMetaRelPath!.FilePath) is { } existingId)
             {
@@ -149,6 +151,9 @@ public class ImageInstaller(
             if (mod.FileExists(modMetaRelPath))
             {
                 var modMeta = TomlSerializer.Deserialize<SpriteMetaFile>(mod.ReadFile(modMetaRelPath));
+                if (modMeta?.Asset?.Tags is { } modTags)
+                    foreach (var message in SpriteTagWriter.RefusedTagFindings(gameMetaPath, modTags))
+                        SpriteTagWriter.LogFinding(mod.GetId(), message);
                 gameMeta.Merge(modMeta);
             }
             
@@ -262,8 +267,7 @@ public class ImageInstaller(
         return true;
     }
 
-    // Returns the id of the meta already at a sprite's install path, or null
-    // when the path holds no meta or the meta carries no id.
+    // The id of the meta already at a sprite's install path, if any.
     private string? ExistingMetaId(string relPath)
     {
         var dest = DestinationPath(relPath).Replace(Path.DirectorySeparatorChar, '/');

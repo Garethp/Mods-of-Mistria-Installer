@@ -17,8 +17,7 @@ public class GeneratedInformation
 
     public List<FileItem> Mist = [];
 
-    // Holds links between sprites, which are written as tags once every mod
-    // has placed its sprites.
+    // Written as tags once every mod has placed its sprites.
     public List<SpriteLink> SpriteLinks = [];
     
     public void Merge(GeneratedInformation information)
