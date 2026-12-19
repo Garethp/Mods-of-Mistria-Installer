@@ -47,7 +47,13 @@ public class MockFileModifier: IFileModifier
     public Stream GetReadStream(string file)
     {
         file = file.Replace("\\", "/");
-        
+
+        // Binary payloads read back byte for byte, since the string mirror below is lossy.
+        if (_binaryFiles.TryGetValue(file, out var bytes))
+        {
+            return new MemoryStream(bytes, writable: false);
+        }
+
         var stream = new MemoryStream();
         var writer = new StreamWriter(stream);
         writer.Write(_resultingFiles[file]);
@@ -76,7 +82,26 @@ public class MockFileModifier: IFileModifier
 
     public Stream GetWriteStream(string file)
     {
-        throw new NotImplementedException();
+        file = file.Replace("\\", "/");
+
+        // Writers dispose the stream when done, so its bytes are stored then, as a Write would.
+        return new DisposeCapturingStream(contents => Write(file, contents));
+    }
+
+    private sealed class DisposeCapturingStream(Action<byte[]> onDispose) : MemoryStream
+    {
+        private bool _captured;
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing && !_captured)
+            {
+                _captured = true;
+                onDispose(ToArray());
+            }
+
+            base.Dispose(disposing);
+        }
     }
 
     public bool ConditionalRestoreBackup(string file, Func<bool> condition)
