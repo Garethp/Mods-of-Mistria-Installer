@@ -2,7 +2,7 @@
 
 [← MMAPI](MMAPI.md)
 
-Every named hook the seam catalog declares has its own page, as does every seam, engine fix, call rewrite, and extension point behind them. The catalog currently declares **147 hooks**, fed by **167 seams**, **49 engine fixes**, and **1 call rewrite**, plus **1 extension point**. The authoritative source for all of it is the seam catalog itself, `ModsOfMistriaInstallerLib/Seam/Payload/seams.toml`. See [Seams](SEAMS.md).
+Every named hook the seam catalog declares has its own page, as does every seam, engine fix, call rewrite, and extension point behind them. The catalog currently declares **148 hooks**, fed by **168 seams**, **49 engine fixes**, and **1 call rewrite**, plus **1 extension point**. The authoritative source for all of it is the seam catalog itself, `ModsOfMistriaInstallerLib/Seam/Payload/seams.toml`. See [Seams](SEAMS.md).
 
 Each hook has exactly one kind, and each kind has one registration directive. A handler registered with the wrong directive never runs and produces only a warning in the MMAPI log. See [Hooks](HOOKS.md).
 
@@ -93,6 +93,7 @@ Each hook has exactly one kind, and each kind has one registration directive. A 
 | [player.jump_attack_landing](hooks/player.jump_attack_landing.md) | filter | Change where the jump attack may land. |
 | [player.sword_swing_guard](hooks/player.sword_swing_guard.md) | guard | Stop any swing of the player's sword combo before it starts. |
 | [player.footstep](hooks/player.footstep.md) | event | Know every footstep the player takes, whether or not its sound plays. |
+| [player.tool_attachment](hooks/player.tool_attachment.md) | filter | Change the tool name a player animation runtime stores, which decides the tool sprites it draws. |
 | [gossip.selections](hooks/gossip.selections.md) | filter | Change which NPCs the day's gossip offers. |
 | [npc.heart_points](hooks/npc.heart_points.md) | filter | Adjust the heart points a villager gains. |
 | [npc.gift_received](hooks/npc.gift_received.md) | event | Know when the player gives an NPC a gift. |
@@ -267,6 +268,7 @@ The anchored engine edits that make the hooks fire. Mod authors never write seam
 | [player_jump_attack_water_exit](seams/player_jump_attack_water_exit.md) | Ends a jump attack that landed on water in the Swim state instead of Default. |
 | [player_sword_swing_guard](seams/player_sword_swing_guard.md) | Puts a veto check at the top of the Sword state's next_swing(), before each swing of a combo starts. |
 | [player_footstep](seams/player_footstep.md) | Emits every footstep of the player, right after the footstep kind is resolved. |
+| [player_tool_attachment](seams/player_tool_attachment.md) | Filters the tool name a player animation runtime stores, right before `set_attachment()` stores it. |
 | [gossip_selections](seams/gossip_selections.md) | Wraps the gossip picker so the day's NPC selection passes through a filter. |
 | [npc_heart_points](seams/npc_heart_points.md) | Reroutes every villager heart-point delta through a filter before it applies. |
 | [vitals_status_hud_icon](seams/vitals_status_hud_icon.md) | Filters the vitals HUD's icon for a status effect the base game cannot draw. |

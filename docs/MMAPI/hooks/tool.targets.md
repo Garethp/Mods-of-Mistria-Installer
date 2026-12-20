@@ -104,4 +104,5 @@ The handler answers from ctx alone, so the stamina site counts five cells for th
 - [resource.node_chopped](resource.node_chopped.md) - Know the moment a chop lands on a tree or stump.
 - [player.stamina_delta](player.stamina_delta.md) - Change every stamina cost or gain before it applies.
 - [items.use_guard](items.use_guard.md) - Block an item from being used.
+- [player.tool_attachment](player.tool_attachment.md) - Change the tool name a player animation runtime stores, which decides the tool sprites it draws.
 - [fsm.transition](fsm.transition.md) - Redirect or cancel any state transition in the game's shared FSMs.
