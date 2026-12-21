@@ -78,5 +78,6 @@ mmapi_guard("player.sword_swing_guard", steady_hands_player_sword_swing_guard);
 ## See Also
 
 - [items.use_guard](items.use_guard.md) - Block an item from being used.
+- [player.tool_attachment](player.tool_attachment.md) - Change the tool name a player animation runtime stores, which decides the tool sprites it draws.
 - [fsm.transition](fsm.transition.md) - Redirect or cancel any state transition in the game's shared FSMs.
 - [object.chest_open_guard](object.chest_open_guard.md) - Stop a treasure chest from opening when the player interacts with or slashes it.

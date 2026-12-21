@@ -49,8 +49,8 @@ version = 2
 # hook surface. Keep them in step when adding or removing entries; the
 # shipped-catalog test also holds the docs' count sentences to these numbers.
 [counts]
-hooks = 147
-seams = 167
+hooks = 148
+seams = 168
 engine_fixes = 49
 call_rewrites = 1
 extensions = 1
@@ -803,6 +803,11 @@ doc  = "Fires in new_day_grid(), inside a factory's request roll, once for each 
 name = "ui.journal_portrait"
 kind = "filter"
 doc  = "Fires wherever the engine sets the portrait on an NPC polaroid or a gossip card, after the lookup and before the sprite node is set. The polaroid is the framed NPC portrait on the journal's relationships page, which npc_polaroid_ui() builds and RelationshipsMenu keeps as its polaroid field, and a gossip card carries the same framed portrait. ctx.source names the dispatch site: npc_polaroid (the polaroid's set_to_npc method, once inside the RelationshipsMenu constructor for NpcId.Adeline, the NPC the page opens on, and once for each tap on a met NPC's row), gossip_card (GossipMenu.create_card(), once per card built, which is each card the gossip menu offers and the card display_gift_sequence() builds for the one the player picks), and gossip_reveal (the last step of display_gift_sequence()'s chain, once per picked card, where the engine replaces that card's portrait). The filtered value is the portrait sprite the engine looked up. At npc_polaroid and gossip_card it is the neutral portrait of the outfit the NPC is wearing, or of the NPC's fallback outfit when the current outfit has none. At gossip_reveal it is the current outfit's portrait for the expression the NPC's gossip.portrait fiddle field names, with no fallback, so it is undefined when the outfit has no such portrait. The engine then passes undefined to the card and the game crashes, unless a handler returns a sprite. ctx is { npc_id, npc, source }: npc_id is the NpcId, and npc is that NPC's Npc data struct (npc.wardrobe.outfit_current.portraits is the Map of the current outfit's portraits by expression name). Return the replacement sprite, or undefined to keep the current value. The engine uses the returned value unchecked, so a value that is not a sprite, such as a sprite's name in a string, crashes the game. A portrait draws only while its atlas is loaded. The engine loads the current season's portrait atlas and unloads the previous season's, so a portrait from another season's outfit draws nothing, with no error, until portrait_atlas_load() loads its atlas. The node shows the sprite's first frame at the NPC's journal_portrait_offset, inside a canvas clipped to the background sprite, and the engine sets no speed on it, so the portrait does not animate. Dialogue portraits and date photos resolve their sprites elsewhere and never dispatch. The polaroid's first dispatch comes from inside the menu constructor, before ui.menu_opened fires for that build. The gossip_reveal dispatch runs from the chain, so it never fires when the menu closes before the chain ends. A handler that returns its sprite at gossip_reveal keeps the card's portrait through the gift sequence, and one that returns undefined there lets the engine show the gossip.portrait expression. The test suite's menu stress builds both menus, so handlers also fire there."
+
+[[hook]]
+name = "player.tool_attachment"
+kind = "filter"
+doc  = "Fires inside PlayerAnimationRuntime.set_attachment(attachment_name), right before the runtime stores the name in its attachment field. The filtered value is the tool name the caller passed. While a name is stored, the runtime's draw passes it to tool_get() for the Tool and ToolEffect animation slots, so the stored name decides which tool's sprites draw. ctx is the PlayerAnimationRuntime struct whose set_attachment() was called. The player's runtime is obj_ari.par. Every runtime shares the method, so a call on any other runtime dispatches too, with that runtime as ctx. Return a replacement name, or undefined to keep the current value. A final value that is not a string is discarded and the value the caller passed is stored, with a rate-limited warning when the caller passed a string. The engine calls set_attachment() on the player's runtime from the start() of PlayerState.Tool, PlayerState.Sword, PlayerState.DownSmash, PlayerState.Fishing, PlayerState.Knockback, and PlayerState.Electrocute, and it passes item_id_to_string() of the item in use. Each of those start() functions makes the call at most once, and no step() makes it, so the filter fires at most once as such a state starts and not again while the state runs. A Mist script reaches the same method through ari_set_attachment(), with a name the script gives, which need not be an item's name. tool_get() answers from the sprites that carry a tool tag for the name, so a name no sprite is tagged for draws no tool. remove_attachment() clears the field without dispatching, and a write to the attachment field itself does not pass through the filter."
 
 # --- seams -------------------------------------------------------------------------
 
@@ -4336,6 +4341,35 @@ hook    = "ui.journal_portrait"
 ctx     = '{ npc_id: selection.npc, npc: npc, source: "gossip_reveal" }'
 var     = "portrait_sprite"
 indent  = 16
+
+# player_tool_attachment filters the name PlayerAnimationRuntime.set_attachment()
+# stores. Every caller passes through the method, which covers the start()
+# calls of the player's state machine, the Mist function behind
+# ari_set_attachment(), and mod code, so one seam inside the method covers
+# them all. The runtime's draw passes the stored name to tool_get() with no
+# check of its own, so the seam admits a handler's value only when it is a
+# string. Any other final value leaves the caller's argument in place. The
+# anchor is the store itself and the brace that closes the method, and the
+# seam only adds lines above the store, so the pristine store line stays as
+# it is and receives the filtered name.
+[[seam]]
+id      = "player_tool_attachment"
+file    = "gml/scripts/PlayerAnimationRuntime/PlayerAnimationRuntime.gml"
+anchor  = '''
+        self.attachment = attachment_name;
+    }'''
+replace = '''
+        var __mmapi_tool_attachment = attachment_name;
+        try { __mmapi_tool_attachment = mmapi_apply_filters("player.tool_attachment", __mmapi_tool_attachment, self); } catch (__mmapi_tool_attachment_error) {} // mmapi_player_run_tool_attachment_filters
+        if (is_string(__mmapi_tool_attachment)) {
+            attachment_name = __mmapi_tool_attachment;
+        } else if (is_string(attachment_name)) {
+            mmapi_warn_rate_limited("player.tool_attachment:type", "mmapi", "player.tool_attachment returned a value that is not a string, keeping the caller's name");
+        }
+        self.attachment = attachment_name;
+    }'''
+marker   = "mmapi_player_run_tool_attachment_filters"
+provides = ["player.tool_attachment"]
 
 # --- call rewrites -----------------------------------------------------------------
 
