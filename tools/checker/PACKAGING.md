@@ -50,16 +50,23 @@ Both release workflows follow the same shape.
 `compile.yml` (GitHub releases, on `release: published`):
 
 1. A `checker` job builds `momi-gml-check` for each arch (`win-x64`, `win-x86`,
-   `linux-x64`, `osx-x64`) on a native runner (`rustup target add`, then
+   `linux-x64`, `osx-x64`, `osx-arm64`) on a native runner (`rustup target add`, then
    `cargo build --release --bin momi-gml-check --target <target>`), and uploads
    it as artifact `checker-<arch>`.
 2. The `compile` job (per project × arch) downloads `checker-<arch>` into
    `tools/checker/dist/<arch>`, runs `dotnet publish -r <arch>`, which embeds
    the checker per the csproj rule above, and attaches the result with
-   `gh release upload <tag> Release/*`.
+   `gh release upload <tag> Release/*`. The two macOS arches are handed to the
+   next job as artifacts instead.
+3. The `package-macos` job runs on a macOS runner. It wraps each GUI build in
+   an app bundle with `tools/macos/bundle-app.sh`, zips each CLI build, signs
+   both ad hoc and attaches the zips to the release.
 
-GitHub-release assets are the bare single-file executables (`Release/*`), one
-per project and arch, each with the checker inside.
+GitHub-release assets for Windows and Linux are the bare single-file
+executables (`Release/*`), one per project and arch, each with the checker
+inside. A macOS asset is a zip, because a bare executable loses its execute bit
+in a browser download. The zip is only a wrapper. The checker is still embedded
+in the one executable inside it.
 
 `nexus_upload.yml` (NexusMods, on `release: released`) does the same for the
 GUI across `win-x64`, `linux-x64` and `osx-x64`, laying every `checker-<arch>`

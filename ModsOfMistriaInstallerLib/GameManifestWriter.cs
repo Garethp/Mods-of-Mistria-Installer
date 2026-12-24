@@ -10,7 +10,7 @@ namespace Garethp.ModsOfMistriaInstallerLib;
 /// </summary>
 public static class GameManifestWriter
 {
-    public static void Write(IEnumerable<IMod> mods)
+    public static void Write(IEnumerable<IMod> mods, string? mistriaLocation = null)
     {
         var entries = mods.Select(m =>
         {
@@ -40,7 +40,7 @@ public static class GameManifestWriter
         var payload = new GameManifest { Mods = entries };
         var json = JsonSerializer.Serialize(payload, new JsonSerializerOptions { WriteIndented = true });
 
-        foreach (var configDir in MistriaLocator.GetGameConfigDirectories())
+        foreach (var configDir in MistriaLocator.GetGameConfigDirectories(mistriaLocation))
         {
             var modsDir = Path.Combine(configDir, "mods");
             Directory.CreateDirectory(modsDir);

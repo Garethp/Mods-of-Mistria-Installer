@@ -203,6 +203,30 @@ public class ModInstallerTest
             new ModInstaller(Path.Combine(_fom, "not-there"), "").InstallMods([], (_, _) => { }));
     }
 
+    [Test]
+    public void ShouldInstallIntoAMacAppBundle()
+    {
+        var resources = Path.Combine(_fom, "Fields of Mistria.app", "Contents", "Resources");
+        Directory.CreateDirectory(resources);
+        File.Move(Path.Combine(_fom, "assets.zip"), Path.Combine(resources, "assets.zip"));
+        File.WriteAllText(Path.Combine(resources, "Maybe.toml"), "");
+
+        var location = MistriaLocator.ResolveGameLocation(_fom)!;
+        var result = new ModInstaller(location, "").InstallMods([GmlMod("testmod")], (_, _) => { },
+            gateMode: CompileGateMode.Off);
+
+        Assert.That(result.Installed, Has.Count.EqualTo(1));
+
+        var store = new AssetsStore(resources);
+        using (var live = ZipFile.OpenRead(store.LivePath))
+        {
+            Assert.That(live.GetEntry("gml/scripts/testmod/core/State.gml"), Is.Not.Null);
+        }
+
+        Assert.That(File.Exists(store.BackupPath), Is.True);
+        Assert.That(GameManifestIds(), Is.EqualTo(new[] { "testmod" }));
+    }
+
     // ── Fixtures and helpers ───────────────────────────────────────────────────
 
     [Test]

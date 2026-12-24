@@ -1,4 +1,5 @@
 ﻿using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
 using Garethp.ModsOfMistriaInstallerLib.Lang;
 using Garethp.ModsOfMistriaInstallerLib.ModTypes;
 using Newtonsoft.Json.Linq;
@@ -22,13 +23,13 @@ public class MistriaLocator
 
         var mistriaLocation = steamLocations
             .Where(Path.Exists)
-            .Select(location => Path.Combine(location, "common", "Fields of Mistria"))
-            .FirstOrDefault(location => Directory.Exists(location) && File.Exists(Path.Combine(location, "Maybe.toml")));
+            .Select(location => ResolveGameLocation(Path.Combine(location, "common", "Fields of Mistria")))
+            .FirstOrDefault(location => location is not null);
         
         if (mistriaLocation is null)
         {
-            var currentDirectory = Directory.GetCurrentDirectory();
-            if (File.Exists(Path.Combine(currentDirectory, "Maybe.toml")))
+            var currentDirectory = ResolveGameLocation(Directory.GetCurrentDirectory());
+            if (currentDirectory is not null)
             {
                 Logger.Log(Resources.CoreMistriaNotFoundFallback);
                 return currentDirectory;
@@ -39,6 +40,26 @@ public class MistriaLocator
 
         return Path.GetFullPath(mistriaLocation);
     }
+
+    // The game location is the folder that holds Maybe.toml and assets.zip. A
+    // native macOS install keeps both inside its app bundle, so a Steam game
+    // folder or the bundle itself resolves to the bundle's Resources folder.
+    public static string? ResolveGameLocation(string candidate)
+    {
+        string[] possibleLocations =
+        [
+            candidate,
+            Path.Combine(candidate, "Fields of Mistria.app", "Contents", "Resources"),
+            Path.Combine(candidate, "Contents", "Resources")
+        ];
+
+        return possibleLocations.FirstOrDefault(location => File.Exists(Path.Combine(location, "Maybe.toml")));
+    }
+
+    public static bool IsInsideAppBundle(string location) =>
+        !string.IsNullOrEmpty(location) && Path.GetFullPath(location)
+            .Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+            .Any(part => part.EndsWith(".app", StringComparison.OrdinalIgnoreCase));
     
     // The game's writable save directory, for the reseed harvest. Windows
     // keeps it under the local app data root. Under Proton the same tree
@@ -46,12 +67,19 @@ public class MistriaLocator
     // the install location. Null when neither exists, which skips the harvest.
     public static string? GetSavesLocation(string? mistriaLocation)
     {
-        var possibleLocations = new List<string>
+        var possibleLocations = new List<string>();
+
+        // An install inside a Wine prefix saves inside that prefix. It goes
+        // first, because the same machine can hold a native install too.
+        if (mistriaLocation is not null)
         {
-            Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "FieldsOfMistria", "saves"),
-        };
+            possibleLocations.AddRange(GetWinePrefixConfigRoots(mistriaLocation)
+                .Select(root => Path.Combine(root, "saves")));
+        }
+
+        possibleLocations.Add(Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "FieldsOfMistria", "saves"));
 
         if (mistriaLocation is not null)
         {
@@ -62,10 +90,36 @@ public class MistriaLocator
         return possibleLocations.FirstOrDefault(Directory.Exists);
     }
 
+    // Under CrossOver or plain Wine the game folder sits inside the prefix's
+    // drive_c, and the game writes to that prefix's own local app data.
+    private static List<string> GetWinePrefixConfigRoots(string mistriaLocation)
+    {
+        var driveC = FindWineDriveC(mistriaLocation);
+        if (driveC is null) return [];
+
+        var users = Path.Combine(driveC, "users");
+        if (!Directory.Exists(users)) return [];
+
+        return Directory.GetDirectories(users)
+            .Select(user => Path.Combine(user, "AppData", "Local", "FieldsOfMistria"))
+            .Where(Directory.Exists)
+            .ToList();
+    }
+
+    private static string? FindWineDriveC(string mistriaLocation)
+    {
+        var directory = new DirectoryInfo(Path.GetFullPath(mistriaLocation));
+        while (directory is not null && directory.Name != "drive_c") directory = directory.Parent;
+
+        return directory?.FullName;
+    }
+
     public static string? GetModsLocation(string? mistriaLocation)
     {
         var possibleLocations = new List<string>();
-        if (mistriaLocation is not null && File.Exists(Path.Combine(mistriaLocation, "Maybe.toml")))
+        // A mods folder never goes inside the game's app bundle on macOS.
+        if (mistriaLocation is not null && File.Exists(Path.Combine(mistriaLocation, "Maybe.toml")) &&
+            !IsInsideAppBundle(mistriaLocation))
         {
             possibleLocations.Add(Path.Combine(mistriaLocation, "mods"));
             possibleLocations.Add(Path.Combine(mistriaLocation, "Mods"));
@@ -86,7 +140,7 @@ public class MistriaLocator
     /// (e.g. %LOCALAPPDATA%\FieldsOfMistria\beta\). Falls back to the root directory
     /// if no branch subdirectory is found.
     /// </summary>
-    public static IEnumerable<string> GetGameConfigDirectories()
+    public static IEnumerable<string> GetGameConfigDirectories(string? mistriaLocation = null)
     {
         // The MOMI_GAME_CONFIG_DIR override when set, otherwise the AppData scan.
         // Tests point it at a temp dir to keep writes off a real install.
@@ -97,23 +151,34 @@ public class MistriaLocator
             yield break;
         }
 
-        var root = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "FieldsOfMistria");
-
-        if (!Directory.Exists(root)) yield break;
-
-        var withSaves = Directory.GetDirectories(root)
-            .Where(d => Directory.Exists(Path.Combine(d, "saves")))
-            .ToList();
-
-        if (withSaves.Count > 0)
+        var roots = new List<string>
         {
-            foreach (var d in withSaves) yield return d;
+            Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "FieldsOfMistria")
+        };
+
+        // An install inside a Wine prefix reads its config from that prefix,
+        // never from this machine's own app data.
+        if (mistriaLocation is not null && FindWineDriveC(mistriaLocation) is not null)
+        {
+            roots = GetWinePrefixConfigRoots(mistriaLocation);
         }
-        else if (Directory.Exists(Path.Combine(root, "saves")))
+
+        foreach (var root in roots.Where(Directory.Exists))
         {
-            yield return root;
+            var withSaves = Directory.GetDirectories(root)
+                .Where(d => Directory.Exists(Path.Combine(d, "saves")))
+                .ToList();
+
+            if (withSaves.Count > 0)
+            {
+                foreach (var d in withSaves) yield return d;
+            }
+            else if (Directory.Exists(Path.Combine(root, "saves")))
+            {
+                yield return root;
+            }
         }
     }
 
@@ -144,16 +209,27 @@ public class MistriaLocator
     
     private static IEnumerable<string> GetSteamLocations()
     {
+        var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+
+        // The native macOS Steam library comes before the CrossOver bottles, so
+        // a Mac that holds both installs resolves to the native one.
         var locations = new List<string>
         {
             @"C:\Program Files (x86)\Steam\steamapps\",
             @"C:\Program Files\Steam\steamapps\",
-            $"{Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)}/steam/steam/steamapps/",
-            $"{Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)}/snap/steam/common/.local/share/Steam/steamapps/",
-            $"{Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)}/.local/share/Steam/steamapps/",
-            $"{Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)}/.steam/debian-installation/steamapps/",
-            $"{Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)}/Library/Application Support/CrossOver/Bottles/Steam/drive_c/Program Files (x86)/Steam/steamapps"
+            $"{userProfile}/steam/steam/steamapps/",
+            $"{userProfile}/snap/steam/common/.local/share/Steam/steamapps/",
+            $"{userProfile}/.local/share/Steam/steamapps/",
+            $"{userProfile}/.steam/debian-installation/steamapps/",
+            $"{userProfile}/Library/Application Support/Steam/steamapps/"
         };
+
+        var bottles = Path.Combine(userProfile, "Library", "Application Support", "CrossOver", "Bottles");
+        if (Directory.Exists(bottles))
+        {
+            locations.AddRange(Directory.GetDirectories(bottles).Select(bottle =>
+                Path.Combine(bottle, "drive_c", "Program Files (x86)", "Steam", "steamapps")));
+        }
 
         var drivePotentialLocations = new List<string>
         {
@@ -167,11 +243,33 @@ public class MistriaLocator
         
         DriveInfo.GetDrives().ToList().ForEach(drive =>
         {
-            locations.AddRange(drivePotentialLocations.Select(location => Path.GetFullPath($@"{drive.RootDirectory.Name}/{location}")));
+            locations.AddRange(drivePotentialLocations.Select(location => Path.GetFullPath($@"{drive.RootDirectory.FullName}/{location}")));
         });
         
         return locations
+            .SelectMany(location => GetSteamLibraries(location).Prepend(location))
+            .DistinctBy(location => Path.TrimEndingDirectorySeparator(Path.GetFullPath(location)))
             .ToList();
+    }
+
+    // Steam lists every library folder it knows in the libraryfolders.vdf
+    // beside its own steamapps folder. That reaches a library on another drive
+    // or under a folder name the guesses above do not cover.
+    public static List<string> GetSteamLibraries(string steamApps)
+    {
+        var libraryFile = Path.Combine(steamApps, "libraryfolders.vdf");
+        if (!File.Exists(libraryFile)) return [];
+
+        try
+        {
+            return Regex.Matches(File.ReadAllText(libraryFile), "\"path\"\\s+\"([^\"]+)\"")
+                .Select(match => Path.Combine(match.Groups[1].Value.Replace(@"\\", @"\"), "steamapps"))
+                .ToList();
+        }
+        catch (IOException)
+        {
+            return [];
+        }
     }
 
     public static List<IMod> GetMods(string mistriaLocation, string modsLocation)

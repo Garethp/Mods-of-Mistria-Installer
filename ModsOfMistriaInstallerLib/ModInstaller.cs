@@ -279,7 +279,7 @@ public class ModInstaller
 
         // After the archive commits, so the Mods tab never describes an
         // archive that failed to land. The Mods tab lists exactly what runs.
-        GameManifestWriter.Write(installMods);
+        GameManifestWriter.Write(installMods, _fomLocation);
 
         totalTime.Stop();
         reportStatus(Resources.CoreInstallCompleted, totalTime.Elapsed.ToString());
@@ -443,7 +443,7 @@ public class ModInstaller
         if (new AssetsStore(_fomLocation).Uninstall())
         {
             // The Mods tab matches the store again
-            GameManifestWriter.Write([]);
+            GameManifestWriter.Write([], _fomLocation);
         }
     }
 

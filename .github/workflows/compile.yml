@@ -30,6 +30,9 @@ jobs:
           - arch: osx-x64
             os: macos-latest
             target: x86_64-apple-darwin
+          - arch: osx-arm64
+            os: macos-latest
+            target: aarch64-apple-darwin
 
     runs-on: ${{ matrix.os }}
 
@@ -53,7 +56,7 @@ jobs:
       fail-fast: false
       matrix:
         project: [ModsOfMistriaCommandLine, ModsOfMistriaGUI]
-        arch: [linux-x64, win-x64, win-x86, osx-x64]
+        arch: [linux-x64, win-x64, win-x86, osx-x64, osx-arm64]
         os: [windows]
         configuration: [Release]
 
@@ -82,9 +85,60 @@ jobs:
       - name: Publish ${{ matrix.arch }} CLI
         run: dotnet publish ${{ matrix.project }} -c ${{ matrix.configuration }} -r ${{ matrix.arch }} -o Release
       - name: Upload binaries to release
+        if: ${{ !startsWith(matrix.arch, 'osx') }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: bash
         run: |
           ls -l Release
           gh release upload ${{ github.ref_name }} Release/ModsOfMistria*
+      - name: Hand the ${{ matrix.arch }} build to the macOS packaging job
+        if: ${{ startsWith(matrix.arch, 'osx') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: publish-${{ matrix.project }}-${{ matrix.arch }}
+          path: Release/ModsOfMistria*
+          if-no-files-found: error
+
+  package-macos:
+    needs: compile
+    if: ${{ !cancelled() }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [osx-x64, osx-arm64]
+
+    runs-on: macos-latest
+
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download the ${{ matrix.arch }} builds
+        uses: actions/download-artifact@v4
+        with:
+          pattern: publish-*-${{ matrix.arch }}
+          path: Release
+          merge-multiple: true
+      - name: Get Assembly Version
+        run: |
+          VERSION=$(sed -n 's:.*<AssemblyVersion>\(.*\)</AssemblyVersion>.*:\1:p' ModsOfMistriaGUI/ModsOfMistriaGUI.csproj)
+          echo "APP_VERSION=$VERSION" >> $GITHUB_ENV
+      - name: Bundle the GUI
+        run: bash tools/macos/bundle-app.sh Release/ModsOfMistriaInstaller-${{ matrix.arch }} "$APP_VERSION" Release/ModsOfMistriaInstaller-${{ matrix.arch }}.zip
+      - name: Zip the CLI
+        run: |
+          cd Release
+          chmod +x ModsOfMistriaInstaller-cli-${{ matrix.arch }}
+          codesign --force --sign - ModsOfMistriaInstaller-cli-${{ matrix.arch }}
+          zip ModsOfMistriaInstaller-cli-${{ matrix.arch }}.zip ModsOfMistriaInstaller-cli-${{ matrix.arch }}
+      - name: Keep the packages with the run
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-${{ matrix.arch }}
+          path: Release/*.zip
+          if-no-files-found: error
+      - name: Upload packages to release
+        if: ${{ github.ref_type == 'tag' }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload ${{ github.ref_name }} Release/*.zip

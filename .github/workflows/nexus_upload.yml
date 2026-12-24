@@ -105,7 +105,7 @@ jobs:
       - name: Zip OSX
         uses: vimtor/action-zip@v1.3
         with:
-          files: Release/ModsOfMistriaInstaller-osx
+          files: Release/ModsOfMistriaInstaller-osx-x64
           dest: Release/ModsOfMistriaInstaller-osx.zip
           
       - name: Upload to Windows GUI NexusMods
