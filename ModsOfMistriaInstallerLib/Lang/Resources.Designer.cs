@@ -1095,6 +1095,15 @@ namespace Garethp.ModsOfMistriaInstallerLib.Lang {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Open the Fields of Mistria Folder.
+        /// </summary>
+        public static string GUIFoMFolderPickerTitle {
+            get {
+                return ResourceManager.GetString("GUIFoMFolderPickerTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Open FieldsOfMistria.exe.
         /// </summary>
         public static string GUIFoMPickerTitle {

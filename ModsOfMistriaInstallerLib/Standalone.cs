@@ -24,7 +24,12 @@ public static class Standalone
 
         if (modsLocation is null || !Directory.Exists(modsLocation))
         {
-            Logger.Log(Resources.CoreCouldNotGuessModsAt, Path.Combine(mistriaLocation, "mods"));
+            // On macOS the game location is inside an app bundle, where no mods folder goes.
+            var expectedMods = MistriaLocator.IsInsideAppBundle(mistriaLocation)
+                ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "mistria-mods")
+                : Path.Combine(mistriaLocation, "mods");
+
+            Logger.Log(Resources.CoreCouldNotGuessModsAt, expectedMods);
             return;
         }
 

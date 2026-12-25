@@ -570,6 +570,9 @@
   <data name="GUIFoMPickerTitle" xml:space="preserve">
     <value>Open FieldsOfMistria.exe</value>
   </data>
+  <data name="GUIFoMFolderPickerTitle" xml:space="preserve">
+    <value>Open the Fields of Mistria Folder</value>
+  </data>
   <data name="GUIModsFolderPickerTitle" xml:space="preserve">
     <value>Open Mods Folder</value>
   </data>

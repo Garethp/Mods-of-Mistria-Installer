@@ -7,8 +7,8 @@ on:
 
 jobs:
   # This workflow is its own run, so it cannot reach compile.yml's artifacts:
-  # it builds the checkers it needs. Three arches, since the publish steps
-  # below cover Windows, Linux and OSX from the one job. Only momi-gml-check
+  # it builds the checkers it needs. Four arches, since the publish steps
+  # below cover Windows, Linux and both OSX arches. Only momi-gml-check
   # is built: momi-gml-probe executes GML and never ships.
   checker:
 
@@ -25,6 +25,9 @@ jobs:
           - arch: osx-x64
             os: macos-latest
             target: x86_64-apple-darwin
+          - arch: osx-arm64
+            os: macos-latest
+            target: aarch64-apple-darwin
 
     runs-on: ${{ matrix.os }}
 
@@ -54,6 +57,8 @@ jobs:
 
     runs-on: ubuntu-latest
     environment: NEXUS_TOKEN
+    outputs:
+      version: ${{ steps.version.outputs.version }}
 
     steps:
       - uses: actions/checkout@v4
@@ -71,7 +76,7 @@ jobs:
           path: tools/checker/staged
       - name: Lay the checkers out per RID
         run: |
-          for arch in win-x64 linux-x64 osx-x64; do
+          for arch in win-x64 linux-x64 osx-x64 osx-arm64; do
             mkdir -p tools/checker/dist/$arch
             cp tools/checker/staged/checker-$arch/momi-gml-check* tools/checker/dist/$arch/
           done
@@ -85,9 +90,11 @@ jobs:
         run: dotnet test
 
       - name: Get Assembly Version
+        id: version
         run: |
           VERSION=$(dotnet msbuild -nologo -verbosity:quiet -getProperty:AssemblyVersion ModsOfMistriaGUI)
           echo "APP_VERSION=$VERSION" >> $GITHUB_ENV
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
         
       - name: Compile Windows
         run: dotnet publish ModsOfMistriaGUI -c Release -r win-x64 -o Release
@@ -95,18 +102,21 @@ jobs:
       - name: Compile Linux
         run: dotnet publish ModsOfMistriaGUI -c Release -r linux-x64 -o Release
       - name: Zip Linux
-        uses: vimtor/action-zip@v1.3
-        with:
-          files: Release/ModsOfMistriaInstaller-linux
-          dest: Release/ModsOfMistriaInstaller-linux.zip
+        run: |
+          cd Release
+          chmod +x ModsOfMistriaInstaller-linux
+          zip ModsOfMistriaInstaller-linux.zip ModsOfMistriaInstaller-linux
           
       - name: Compile OSX
-        run: dotnet publish ModsOfMistriaGUI -c Release -r osx-x64 -o Release
-      - name: Zip OSX
-        uses: vimtor/action-zip@v1.3
+        run: |
+          dotnet publish ModsOfMistriaGUI -c Release -r osx-x64 -o Release
+          dotnet publish ModsOfMistriaGUI -c Release -r osx-arm64 -o Release
+      - name: Hand the OSX builds to the packaging job
+        uses: actions/upload-artifact@v4
         with:
-          files: Release/ModsOfMistriaInstaller-osx
-          dest: Release/ModsOfMistriaInstaller-osx.zip
+          name: nexus-osx
+          path: Release/ModsOfMistriaInstaller-osx-*
+          if-no-files-found: error
           
       - name: Upload to Windows GUI NexusMods
         uses: Nexus-Mods/upload-action@v1.0.0-beta.11
@@ -128,12 +138,40 @@ jobs:
           display_name: "Mods Of Mistria Installer Linux"
           description: "If you're on a Steam Deck, you should probably use this release"
 
-      - name: Upload to OSX GUI NexusMods
+  package-macos:
+    needs: nexus_upload
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: osx-arm64
+            file_id: 8694834
+            display_name: "Mods Of Mistria Installer OSX (Apple Silicon)"
+            description: "If you're on a Mac with Apple Silicon (M1 or newer), you should probably use this release"
+          - arch: osx-x64
+            file_id: 569668
+            display_name: "Mods Of Mistria Installer OSX (Intel)"
+            description: "If you're on an Intel Mac, you should probably use this release"
+
+    runs-on: macos-latest
+    environment: NEXUS_TOKEN
+
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download the OSX builds
+        uses: actions/download-artifact@v4
+        with:
+          name: nexus-osx
+          path: Release
+      - name: Bundle the ${{ matrix.arch }} GUI
+        run: bash tools/macos/bundle-app.sh Release/ModsOfMistriaInstaller-${{ matrix.arch }} "${{ needs.nexus_upload.outputs.version }}" Release/ModsOfMistriaInstaller-${{ matrix.arch }}.zip
+      - name: Upload to ${{ matrix.arch }} GUI NexusMods
         uses: Nexus-Mods/upload-action@v1.0.0-beta.11
         with:
           api_key: ${{ secrets.NEXUS_TOKEN }}
-          file_id: 569668
-          filename: Release/ModsOfMistriaInstaller-osx.zip
-          version: ${{ env.APP_VERSION }}
-          display_name: "Mods Of Mistria Installer OSX"
-          description: "If you're on a Mac, you should probably use this release"
+          file_id: ${{ matrix.file_id }}
+          filename: Release/ModsOfMistriaInstaller-${{ matrix.arch }}.zip
+          version: ${{ needs.nexus_upload.outputs.version }}
+          display_name: ${{ matrix.display_name }}
+          description: ${{ matrix.description }}

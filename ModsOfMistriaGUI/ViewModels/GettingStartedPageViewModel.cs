@@ -22,7 +22,27 @@ public partial class GettingStartedPageViewModel(Settings settings) : PageViewBa
         var topLevel = App.TopLevel;
         if (topLevel is null) return;
 
-        var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        var location = RuntimeInformation.IsOSPlatform(OSPlatform.OSX)
+            ? await PickMistriaFolder(topLevel.StorageProvider)
+            : await PickMistriaExe(topLevel.StorageProvider);
+
+        if (location is not null)
+        {
+            Settings.MistriaLocation = location;
+
+            if (Settings.ValidMistriaLocation() && !Settings.ValidModsLocation())
+            {
+                Settings.ModsLocation = MistriaLocator.GetModsLocation(Settings.MistriaLocation) ?? "";
+            }
+        }
+        
+        OnPropertyChanged(nameof(CanCreateModsFolder));
+        OnPropertyChanged(nameof(WrongMistriaVersion));
+    }
+
+    private static async Task<string?> PickMistriaExe(IStorageProvider storageProvider)
+    {
+        var files = await storageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
             Title = Resources.GUIFoMPickerTitle,
             FileTypeFilter =
@@ -35,21 +55,32 @@ public partial class GettingStartedPageViewModel(Settings settings) : PageViewBa
             AllowMultiple = false
         });
 
-        if (files.Count == 1)
-        {
-            var path = files[0].TryGetLocalPath();
-            if (path is null) return;
-            
-            Settings.MistriaLocation = Path.GetDirectoryName(Path.GetFullPath(path)) ?? "";
+        if (files.Count != 1) return null;
 
-            if (Settings.ValidMistriaLocation() && !Settings.ValidModsLocation())
-            {
-                Settings.ModsLocation = MistriaLocator.GetModsLocation(Settings.MistriaLocation) ?? "";
-            }
-        }
-        
-        OnPropertyChanged(nameof(CanCreateModsFolder));
-        OnPropertyChanged(nameof(WrongMistriaVersion));
+        var path = files[0].TryGetLocalPath();
+        if (path is null) return null;
+
+        return Path.GetDirectoryName(Path.GetFullPath(path)) ?? "";
+    }
+
+    // The native macOS game is an app bundle with no exe to pick, so the
+    // picker asks for the game folder on macOS. A CrossOver install has the
+    // exe in that folder and resolves the same way.
+    private static async Task<string?> PickMistriaFolder(IStorageProvider storageProvider)
+    {
+        var folders = await storageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        {
+            Title = Resources.GUIFoMFolderPickerTitle,
+            AllowMultiple = false
+        });
+
+        if (folders.Count != 1) return null;
+
+        var path = folders[0].TryGetLocalPath();
+        if (path is null) return null;
+
+        path = Path.GetFullPath(path);
+        return MistriaLocator.ResolveGameLocation(path) ?? path;
     }
     
     [RelayCommand]
@@ -80,7 +111,8 @@ public partial class GettingStartedPageViewModel(Settings settings) : PageViewBa
 
         string path;
         
-        if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+        if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux) ||
+            MistriaLocator.IsInsideAppBundle(Settings.MistriaLocation))
         {
             path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "mistria-mods");
         }
