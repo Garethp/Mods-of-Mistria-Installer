@@ -69,11 +69,13 @@ in a browser download. The zip is only a wrapper. The checker is still embedded
 in the one executable inside it.
 
 `nexus_upload.yml` (NexusMods, on `release: released`) does the same for the
-GUI across `win-x64`, `linux-x64` and `osx-x64`, laying every `checker-<arch>`
-out under `tools/checker/dist/<arch>` before publishing. The Windows build
-uploads as a bare `.exe`. The Linux and OSX builds are zipped for the Nexus
-uploader. That zip is only a transport wrapper. The checker is still embedded
-in the one executable inside it.
+GUI across `win-x64`, `linux-x64`, `osx-x64` and `osx-arm64`, laying every
+`checker-<arch>` out under `tools/checker/dist/<arch>` before publishing. The
+Windows build uploads as a bare `.exe`. The Linux build is zipped with `zip`,
+which keeps its execute bit. The two macOS builds go to a `package-macos` job
+on a macOS runner, which wraps each in an app bundle with
+`tools/macos/bundle-app.sh` and uploads the zip. Each zip is only a wrapper.
+The checker is still embedded in the one executable inside it.
 
 Only `momi-gml-check` is built in either release workflow. `ci.yml` builds both
 binaries, but for tests, not for shipping (see [PROBE.md](PROBE.md)).
