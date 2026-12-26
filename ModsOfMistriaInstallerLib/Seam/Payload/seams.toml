@@ -51,7 +51,7 @@ version = 2
 [counts]
 hooks = 148
 seams = 168
-engine_fixes = 49
+engine_fixes = 50
 call_rewrites = 1
 extensions = 1
 
@@ -6003,6 +6003,36 @@ replace = '''
         } // mmapi_title_momi_version
 '''
 marker  = "mmapi_title_momi_version"
+
+# Game runs load_game inside a try, and its catch answers a throw with the
+# invalid save popup and the title screen. The catch logs nothing, so every
+# load that throws reads the same. The engine records where an error was
+# raised, and it puts that backtrace in the error's text only when the error
+# crosses a native call on its way to the catch. This makes the call through
+# method_call, which is a native, and hands the caught error to a framework
+# helper that logs it with the save's file name. A function that is bound to
+# no struct keeps its caller's self through method_call, as it does in a
+# direct call, so load_game runs as it does in the engine's own call. The
+# popup and the return to the title are unchanged. The branch for
+# DEBUG_ASSERTIONS calls load_game outside any try, so its throw is never
+# caught, and it is left alone.
+[[engine_fix]]
+name    = "save_load_failure_report"
+file    = "gml/objects/Game.gml"
+anchor  = '''
+                        try {
+                            load_game(self.load_state.loader);
+                        } catch (e) {
+                            failure = true;
+                        }'''
+replace = '''
+                        try {
+                            method_call(load_game, [self.load_state.loader]); // mmapi_save_load_failure_report
+                        } catch (e) {
+                            failure = true;
+                            __mmapi_save_load_failed(self.load_state.loader, e);
+                        }'''
+marker  = "mmapi_save_load_failure_report"
 
 # --- extension points ----------------------------------------------------------------
 

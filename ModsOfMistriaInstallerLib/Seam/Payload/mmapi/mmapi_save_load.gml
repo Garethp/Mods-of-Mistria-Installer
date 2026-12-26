@@ -279,3 +279,18 @@ function __mmapi_save_spill_parked_stacks() {
         grid.__mmapi_parked_stacks = undefined;
     }
 }
+
+// Log a load that threw. The save_load_failure_report engine fix calls this
+// from the catch around load_game, with the error as the catch received it.
+// That fix calls load_game through method_call, and an error that crosses a
+// native call carries the engine's backtrace in its text, the line that threw
+// first. The engine's own error is a handle whose text is quoted, and the
+// quoting is taken off so that each frame reads on a line of its own. Nothing
+// here may throw. A throw inside the engine's catch would leave it, and the
+// game would crash where it returns to the title.
+function __mmapi_save_load_failed(loader, err) {
+    try {
+        warn("MMAPI: save '{}' failed to load: {}", filename_name(loader.save_path), __mmapi_debug_unquote(string(err)));
+    } catch (failed) {
+    }
+}

@@ -5,7 +5,8 @@ namespace ModsOfMistriaInstallerLibTests.Mmapi;
 // The save load helpers in mmapi_save_load.gml, tested by running them. They
 // decide what happens to the items and furniture a saved object carried when
 // the load does not build that object. That covers which things land as lost
-// items, where they land, and what stays behind.
+// items, where they land, and what stays behind. One more helper logs a load
+// that threw.
 //
 // The engine fixes that call the helpers are edits to the engine's own load
 // functions, and nothing here runs them. The seam check holds their anchors,
@@ -111,5 +112,15 @@ public class SaveLoadRuntimeTest
         // interior's entries land in the interior, a room with nothing parked
         // gains nothing, and landing twice adds nothing.
         AssertBodyPasses("landing.gml");
+    }
+
+    [Test]
+    public void ShouldLogALoadThatThrewWithTheEnginesBacktrace()
+    {
+        // A load that threw is logged in one line, with the save's file name
+        // and the whole text of the error. The text holds what was thrown and
+        // the engine's backtrace, each frame on a line of its own, for a
+        // thrown text and for an error of the engine's own.
+        AssertBodyPasses("failure.gml");
     }
 }
