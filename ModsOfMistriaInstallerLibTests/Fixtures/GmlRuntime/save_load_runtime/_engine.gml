@@ -13,9 +13,25 @@ enum ObjectCategory { Furniture, Crop }
 // pointer_null, so the bodies write pointer_null where a save holds a null.
 function is_nullish(value) { return value == undefined || value == pointer_null; }
 
-// The engine's log. The bodies read the count of lines.
+// The engine's log. The bodies read the count of lines, and the arguments of
+// the last one.
 global.__sl_warned = 0;
-function warn(message) { global.__sl_warned += 1; }
+global.__sl_last_warn = [];
+function warn(message) {
+    global.__sl_warned += 1;
+    global.__sl_last_warn = [];
+    for (var i = 0; i < argument_count; i++) { array_push(global.__sl_last_warn, argument[i]); }
+}
+
+// The engine's own, which gives the part of a path after its last separator.
+function filename_name(path) {
+    var cut = 0;
+    for (var i = 1; i <= string_length(path); i++) {
+        var at = string_char_at(path, i);
+        if (at == "/" || at == "\\") { cut = i; }
+    }
+    return string_copy(path, cut + 1, string_length(path) - cut);
+}
 
 // The engine's List, as far as the helpers and the bodies use it.
 function __SlList() constructor {

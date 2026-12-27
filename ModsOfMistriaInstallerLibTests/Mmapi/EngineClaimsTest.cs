@@ -68,4 +68,16 @@ public class EngineClaimsTest
         // decides differently for a handler that answered with another type.
         AssertProbePasses("non_boolean_condition.gml");
     }
+
+    [Test]
+    public void ShouldGiveAnUnboundFunctionItsCallersSelfThroughMethodCall()
+    {
+        // A function bound to no struct runs with its caller's self and other
+        // through method_call, as it does when called by its bare name, and
+        // with the struct it is called on when called as a field. If this
+        // fails, an engine function the framework calls through method_call
+        // runs with another self than the engine's own call gives it, and a
+        // handler's self changes with the debug agent's break on an error.
+        AssertProbePasses("self_through_method_call.gml");
+    }
 }
