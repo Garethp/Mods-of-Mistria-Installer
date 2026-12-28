@@ -2,7 +2,7 @@
 
 [← MMAPI](MMAPI.md)
 
-Every named hook the seam catalog declares has its own page, as does every seam, engine fix, call rewrite, and extension point behind them. The catalog currently declares **148 hooks**, fed by **168 seams**, **50 engine fixes**, and **1 call rewrite**, plus **1 extension point**. The authoritative source for all of it is the seam catalog itself, `ModsOfMistriaInstallerLib/Seam/Payload/seams.toml`. See [Seams](SEAMS.md).
+Every named hook the seam catalog declares has its own page, as does every seam, engine fix, call rewrite, and extension point behind them. The catalog currently declares **148 hooks**, fed by **168 seams**, **51 engine fixes**, and **1 call rewrite**, plus **1 extension point**. The authoritative source for all of it is the seam catalog itself, `ModsOfMistriaInstallerLib/Seam/Payload/seams.toml`. See [Seams](SEAMS.md).
 
 Each hook has exactly one kind, and each kind has one registration directive. A handler registered with the wrong directive never runs and produces only a warning in the MMAPI log. See [Hooks](HOOKS.md).
 
@@ -424,6 +424,7 @@ Hook-less edits the catalog also carries:
 | [save_load_chest_size_tolerance](seams/save_load_chest_size_tolerance.md) | engine fix | Items in the extra slots of a chest saved larger than its prototype are left on the floor at its position instead of aborting the load. |
 | [save_load_dropped_interior_retention](seams/save_load_dropped_interior_retention.md) | engine fix | Items stored in a dropped building interior, and its furniture, are left on the floor at its building's position instead of being forgotten. |
 | [save_load_retention_spill](seams/save_load_retention_spill.md) | engine fix | Moves the items parked by the retention fixes onto each grid's lost items once the saved lists are in place. |
+| [save_load_npc_outfit_tolerance](seams/save_load_npc_outfit_tolerance.md) | engine fix | An NPC saved in an unknown outfit is given the season's outfit with a warn instead of aborting the load. |
 | [game_stats_seed_on_load](seams/game_stats_seed_on_load.md) | engine fix | Seeds the per-name game-stats structs on every load, so content added after a save was written cannot crash its first stats increment. |
 | [eod_intro_fade_cancel](seams/eod_intro_fade_cancel.md) | engine fix | Keeps the end-of-day menu's intro fade-in chain in a field and clears the field when it fires, so a Next Day tap that lands before the fade-in starts can cancel it. |
 | [eod_prep_cancels_intro_fade](seams/eod_prep_cancels_intro_fade.md) | engine fix | Cancels the stored intro fade-in chain when the player commits to the end of the day, so a tap during the black transition no longer strands the sequence waiting on `is_out()`. |

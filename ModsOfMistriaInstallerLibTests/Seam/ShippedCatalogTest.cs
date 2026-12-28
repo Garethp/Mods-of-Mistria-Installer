@@ -144,8 +144,8 @@ public class ShippedCatalogTest
         // File order is presentational and the parsed model erases it, so this
         // check reads the raw text. The convention holds records grouped by
         // type under one banner per section, ordered hook declarations, then
-        // seams, then call rewrites, then engine fixes, then extension points,
-        // with new records appended to their type's section.
+        // seams, then call rewrites, then engine fixes, then extension points.
+        // The order of records inside a section is not checked.
         var (_, bytes) = PayloadResolver.SeamCatalog();
         var lines = Encoding.UTF8.GetString(bytes).Replace("\r\n", "\n").Split('\n');
 

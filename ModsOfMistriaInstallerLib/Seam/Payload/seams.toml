@@ -37,10 +37,11 @@
 # rationale comment in the engine fixes section.
 #
 # The file groups records by type: hook declarations, then seams, then call
-# rewrites, then engine fixes, each section under its banner. New records go
-# at the end of their type's section. Within a section, file order is apply
-# order for that type, and `depends_on` is the only declared ordering
-# mechanism.
+# rewrites, then engine fixes, each section under its banner. A new record
+# that joins an existing family of related records goes directly after that
+# family's last record. Any other new record goes at the end of its type's
+# section. Within a section, file order is apply order for that type, and
+# `depends_on` is the only declared ordering mechanism.
 
 version = 2
 
@@ -51,7 +52,7 @@ version = 2
 [counts]
 hooks = 148
 seams = 168
-engine_fixes = 50
+engine_fixes = 51
 call_rewrites = 1
 extensions = 1
 
@@ -5808,6 +5809,36 @@ replace = '''
     __mmapi_save_spill_parked_stacks(); // mmapi_save_retention_spill
     trace("Loaded grids in {s}.", get_timer() - grid_time);'''
 marker  = "mmapi_save_retention_spill"
+
+# Every NPC blob carries the name of the outfit the NPC was wearing, and
+# Npc.deserialize hands it to Wardrobe.set_outfit, which asserts that the NPC
+# has an outfit of that name. Outfits are fiddle content, so mods can mint
+# outfit names, and a save written while an NPC wore a mod's outfit aborts the
+# load once the mod is removed. The fix makes the assert's own lookup first.
+# An unknown name is replaced with the outfit default_npc_outfit_selector
+# returns for the calendar time the load has already restored, with a warn
+# that names the NPC and both outfits. The prototype's get_suitable_outfit_key
+# is not called, because a selector that asks whether its NPC is unlocked
+# reads MIST.scene_history, and load_game restores that after the NPCs. An
+# NPC whose own selector would return another outfit therefore wears the
+# season's outfit until npcs_on_new_day next sets every NPC's outfit from its
+# own selector. The edit sits at the load's call and not inside set_outfit,
+# so every other caller keeps the assert. A known name takes the pristine
+# line.
+[[engine_fix]]
+name    = "save_load_npc_outfit_tolerance"
+file    = "gml/scripts/GameplaySystems/NPCs/Npc.gml"
+anchor  = '''
+        self.wardrobe.set_outfit(value.outfit);'''
+replace = '''
+        if (self.wardrobe.outfits.get(value.outfit) != undefined) { // mmapi_save_npc_outfit_tolerance
+            self.wardrobe.set_outfit(value.outfit);
+        } else {
+            var __mmapi_npc_outfit = default_npc_outfit_selector(self.wardrobe, CALENDAR.time);
+            warn("MMAPI: save carried {NpcId} in unknown outfit '{}' - replaced with '{}'", self.id, value.outfit, __mmapi_npc_outfit);
+            self.wardrobe.set_outfit(__mmapi_npc_outfit);
+        }'''
+marker  = "mmapi_save_npc_outfit_tolerance"
 
 # EodMenu.init() fades the screen out, and its callback spawns the receipt and
 # the two buttons, then queues an intro chain that fades the screen back in two
