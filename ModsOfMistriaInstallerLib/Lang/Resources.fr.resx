@@ -59,10 +59,7 @@
             : using a System.ComponentModel.TypeConverter
             : and then encoded with base64 encoding.
     -->
-  <xsd:schema id="root"
-    xmlns=""
-    xmlns:xsd="http://www.w3.org/2001/XMLSchema"
-    xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
     <xsd:element name="root" msdata:IsDataSet="true">
       <xsd:complexType>
@@ -403,10 +400,10 @@
     <value>Choisissez un emplacement pour le fichier de logs</value>
   </data>
   <data name="GUIEnableAllMods" xml:space="preserve">
-    <value>Activer Tous Les Mods</value>
+    <value>Activer tous les Mods</value>
   </data>
   <data name="GUIDisableAllMods" xml:space="preserve">
-    <value>Désactiver Tous Les Mods</value>
+    <value>Désactiver tous les Mods</value>
   </data>
   <data name="GUIReloadModlist" xml:space="preserve">
     <value>Rafraichir la liste des mods</value>
@@ -470,6 +467,9 @@
   </data>
   <data name="CoreInstallSummaryWithSkipped" xml:space="preserve">
     <value>{0} mod(s) installé(s), {1} ignoré(s)</value>
+  </data>
+  <data name="CoreGameGmlChanged" xml:space="preserve">
+    <value>Le GML du jeu a changé. Impossible d'installer.</value>
   </data>
   <data name="CoreModRequiresMissingHooks" xml:space="preserve">
     <value>Ce mod requiert des hooks que cette version de MOMI ne peut pas fournir: {0}. Mettez MOMI à jour, ou utilisez une version antérieure de ce mod.</value>
@@ -545,5 +545,41 @@
   </data>
   <data name="GUIErrorWrongMistriaVersion" xml:space="preserve">
     <value>Il semble que le dossier Fields of Mistria sélectionné est correct, mais il ne contient aucun fichier assets.zip. Cette version de l'installateur ne fonctionne pas avec d'anciennes versions de Fields of Mistria. Veillez à ce que votre installation est correcte et assurez-vous d'avoir la version de Fields of Mistria la plus récente.</value>
+  </data>
+  <data name="GUIDragAndDropTooltip" xml:space="preserve">
+    <value>Glisser-déposer pour changer l'ordre de chargement</value>
+  </data>
+  <data name="GUIProfileIndicator" xml:space="preserve">
+    <value>Profil :</value>
+  </data>
+  <data name="GUINewProfileToolitp" xml:space="preserve">
+    <value>Nouveau profil</value>
+  </data>
+  <data name="GUIDeleteProfileTooltip" xml:space="preserve">
+    <value>Supprimer le profil actuel</value>
+  </data>
+  <data name="GUIUpdateModButton" xml:space="preserve">
+    <value>↑ Mettre à jour</value>
+  </data>
+  <data name="GUIModUpdateAvailable" xml:space="preserve">
+    <value>Mise à jour disponible</value>
+  </data>
+  <data name="GUIModUpdateAvailableWIthVersion" xml:space="preserve">
+    <value>Mise à jour disponible : v0} - cliquer pour ouvrir la page de téléchargement</value>
+  </data>
+  <data name="GUIFoMPickerTitle" xml:space="preserve">
+    <value>Ouvrir FieldsOfMistria.exe</value>
+  </data>
+  <data name="GUIFoMFolderPickerTitle" xml:space="preserve">
+    <value>Ouvrir le dossier Fields of Mistria</value>
+  </data>
+  <data name="GUIModsFolderPickerTitle" xml:space="preserve">
+    <value>Ouvrir le dossier mods</value>
+  </data>
+  <data name="CoreAnimationDataEntryNotObject" xml:space="preserve">
+    <value>L'entrée '{0}' est ignorée car ce n'est pas un objet de {1}.</value>
+  </data>
+  <data name="CoreAnimationDataEntryNotSpriteName" xml:space="preserve">
+    <value>L'entrée '{0}' est ignorée car ce n'est pas le nom d'un sprite.</value>
   </data>
 </root>
