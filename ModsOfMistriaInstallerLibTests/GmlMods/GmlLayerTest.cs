@@ -350,8 +350,8 @@ public class GmlLayerTest
     {
         var plan = Stage();
 
-        // 14 = the 13 framework files + the extension vacancy query
-        // (mmapi_ext_vacant.gml)
+        // The count is 14, which is the 13 framework files and the file that
+        // holds the extension registry's questions (mmapi_ext_vacant.gml).
         var sources = PayloadResolver.MmapiSources();
         Assert.That(sources, Has.Count.EqualTo(14));
 

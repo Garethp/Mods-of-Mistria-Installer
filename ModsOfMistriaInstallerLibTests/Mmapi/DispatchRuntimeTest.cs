@@ -1,3 +1,5 @@
+using System.Text;
+using Garethp.ModsOfMistriaInstallerLib.Seam;
 using ModsOfMistriaInstallerLibTests.TestUtils;
 
 namespace ModsOfMistriaInstallerLibTests.Mmapi;
@@ -130,6 +132,67 @@ public class DispatchRuntimeTest
         // names the declared hooks that never fired. A session that never
         // enables debug counts nothing and allocates nothing.
         AssertBodyPasses("dispatch_liveness.gml");
+    }
+
+    // The two save hooks are the ones the framework registers for itself.
+    private const string EitherSideCatalog = """
+        version = 2
+
+        [[hook]]
+        name = "rc.current_name"
+        kind = "event"
+        provider = "runtime"
+        aliases = ["rc.old_name"]
+        doc  = "An event with an old name."
+
+        [[hook]]
+        name = "rc.filter"
+        kind = "filter"
+        provider = "runtime"
+        doc  = "A filter."
+
+        [[hook]]
+        name = "rc.take"
+        kind = "override"
+        contention = "claim-scoped"
+        provider = "runtime"
+        doc  = "A claim-scoped override."
+
+        [[hook]]
+        name = "save.game_saving"
+        kind = "event"
+        provider = "runtime"
+        doc  = "A save is being written."
+
+        [[hook]]
+        name = "save.game_loaded"
+        kind = "event"
+        provider = "runtime"
+        doc  = "A save was loaded."
+        """;
+
+    [Test]
+    public void ShouldReadTheCatalogOnEitherSideOfItsFile()
+    {
+        // The catalog's tables come from the generated file. A mod's file can
+        // run ahead of the framework's files and that file, or after them. On
+        // both sides a catalog question gets its answer, a registration meets
+        // the alias, name and kind checks as it is made, and a second mod's
+        // override on a claim-scoped hook draws the claim-scoped line. The
+        // generated file is rendered here.
+        var generated = HookCatalogRenderer.Render(
+            SeamCatalogLoader.Load(Encoding.UTF8.GetBytes(EitherSideCatalog), "seams.toml"));
+        string Read(string name) => File.ReadAllText(GmlProbe.Fixture(name));
+
+        var result = GmlProbe.RunAroundFramework(
+            [Read(Path.Combine("dispatch_runtime", "ahead_of_catalog.gml"))],
+            [
+                Read("gml_prelude.gml"),
+                generated,
+                Read(Path.Combine("dispatch_runtime", "after_catalog.gml")),
+            ]);
+
+        GmlProbe.AssertAllPass(result, "the catalog on either side of its file");
     }
 
     [Test]

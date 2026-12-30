@@ -167,8 +167,7 @@ public class ExtensionVacancyAndRegistryTest
             .ToList();
         Assert.That(exports, Is.EquivalentTo(new[]
         {
-            "mmapi_ext_catalog", "mmapi_ext_id", "mmapi_ext_symbol", "mmapi_ext_ids",
-            "mmapi_ext_vacant_catalog",
+            "mmapi_ext_catalog", "mmapi_ext_vacant_catalog", "__mmapi_ext_publish",
         }));
     }
 

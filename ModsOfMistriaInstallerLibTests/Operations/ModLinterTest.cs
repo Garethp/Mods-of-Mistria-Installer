@@ -179,13 +179,13 @@ public class ModLinterTest
     public void ShouldStageARegistrationSoTheGeneratedRegistryResolves()
     {
         var mod = RegisteringMod("momi/extensions/roster/luna.toml",
-            "function mod_a_boot() {\n    return mmapi_ext_id(\"roster\", \"luna\");\n}\n");
+            "function mod_a_boot() {\n    return mmapi_ext_catalog();\n}\n");
 
         var result = LintWithPoint(mod, new GmlLayerOptions { StrictLints = true });
 
         Assert.That(result.Ok, Is.True, string.Join("; ", result.ExclusionReasons));
         Assert.That(result.RegistrationCount, Is.EqualTo(1));
-        Assert.That(result.Findings.Select(f => f.ToString()), Has.None.Contains("mmapi_ext_id"));
+        Assert.That(result.Findings.Select(f => f.ToString()), Has.None.Contains("mmapi_ext_catalog"));
         Assert.That(ModLinter.RenderText(result, "mod_a"), Does.Contain("registrations: 1 staged"));
     }
 

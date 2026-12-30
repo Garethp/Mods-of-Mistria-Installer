@@ -56,15 +56,15 @@ Use the full **symbol** in `gml/` files for enum references, such as `StatusEffe
 
 ## The Installed Registry
 
-At install time MOMI renders the ledger into `mmapi_ext.gml`. The generated file maps every live registrant's symbol to its ordinal per point, and publishes the vacancies the ledger still holds. It is written only when a registration or a ledger vacancy exists, so a mod that registers nothing and only reads other mods' points checks `global[$ "__mmapi_ext_ids"]` is defined before calling the first four helpers. A mod with its own registration never needs the check.
+At install time MOMI renders the ledger into `mmapi_ext.gml`. The generated file maps every live registrant's symbol to its ordinal per point, and publishes the vacancies the ledger still holds. It is written only when a registration or a ledger vacancy exists. `mmapi_ext_id`, `mmapi_ext_symbol`, `mmapi_ext_ids` and `mmapi_ext_is_vacant` are part of MMAPI itself, so they are defined in every install and answer as an empty registry when the file is absent. `mmapi_ext_catalog()` is defined by the generated file, so it exists only when that file is written.
 
 | Function | What it answers |
 | -------- | --------------- |
 | `mmapi_ext_id(point, symbol)` | The ordinal a symbol holds in a point. Returns `undefined` when the point or the symbol is absent. |
 | `mmapi_ext_symbol(point, ordinal)` | The symbol behind an ordinal. Returns `undefined` when the point or the ordinal is absent. |
 | `mmapi_ext_ids(point)` | Every live ordinal for a point, ascending. Empty for an unknown point. |
-| `mmapi_ext_catalog()` | The raw table behind the three lookups, flat point, symbol, ordinal triples of every live registrant. |
-| `mmapi_ext_is_vacant(point, ordinal)` | Whether the ordinal belongs to a symbol whose mod is uninstalled. Safe to call when no registry exists. |
+| `mmapi_ext_catalog()` | The raw table behind the three lookups, flat point, symbol, ordinal triples of every live registrant. Defined only when the registry file is written. |
+| `mmapi_ext_is_vacant(point, ordinal)` | Whether the ordinal belongs to a symbol whose mod is uninstalled. |
 
 ## Named Sprites
 
