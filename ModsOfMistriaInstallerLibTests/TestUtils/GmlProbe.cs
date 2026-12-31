@@ -70,13 +70,27 @@ public static class GmlProbe
     // The prelude is not added implicitly: a caller lists exactly the chunks it
     // wants, because the order matters and some suites need a stub layer ahead
     // of the prelude.
-    public static ProbeResult RunWithFramework(IReadOnlyList<string> chunks)
+    public static ProbeResult RunWithFramework(IReadOnlyList<string> chunks) =>
+        RunAroundFramework([], chunks.Select(File.ReadAllText).ToList());
+
+    // Run GML texts as one script with the whole mmapi framework between them.
+    // The texts in `ahead` come before the framework's files, so their top
+    // level runs first, the way a mod's does when its script folder sorts
+    // ahead of the framework's. The texts in `after` come behind the framework.
+    public static ProbeResult RunAroundFramework(IReadOnlyList<string> ahead, IReadOnlyList<string> after)
     {
-        var source = new StringBuilder(FrameworkSource());
-        foreach (var chunk in chunks)
+        var source = new StringBuilder();
+        foreach (var text in ahead)
+        {
+            source.Append(text);
+            source.Append('\n');
+        }
+
+        source.Append(FrameworkSource());
+        foreach (var text in after)
         {
             source.Append('\n');
-            source.Append(File.ReadAllText(chunk));
+            source.Append(text);
         }
 
         // .gml is load-bearing: it selects the compat dialect
